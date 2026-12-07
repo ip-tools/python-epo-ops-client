@@ -11,6 +11,7 @@ from requests.exceptions import HTTPError
 from . import exceptions
 from .middlewares import Throttler
 from .models import AccessToken, Docdb, Epodoc, Original, Request
+from .validator import Validator
 
 log = logging.getLogger(__name__)
 
@@ -30,37 +31,6 @@ class Client(object):
     __register_path__ = "register"
     __register_search_path__ = "register/search"
 
-    __reference_types__ = ("publication", "application", "priority")
-    __input_formats__ = ("original", "docdb", "epodoc")
-    __published_data_endpoints__ = (
-        "abstract",
-        "biblio",
-        "claims",
-        "description",
-        "equivalents",
-        "fulltext",
-        "images",
-    )
-    __family_constituents__ = ("biblio", "legal")
-    __published_data_constituents__ = (
-        "abstract",
-        "biblio",
-        "full-cycle",
-        "images",
-    )
-    __published_data_search_constituents__ = (
-        "abstract",
-        "biblio",
-        "full-cycle",
-    )
-    __register_constituents__ = (
-        "biblio",
-        "events",
-        "procedural-steps",
-        "upp",
-    )
-    __max_range_size__ = 100
-
     def __init__(
         self,
         key,
@@ -75,6 +45,7 @@ class Client(object):
         if middlewares is None:
             self.middlewares = [Throttler()]
         self.request = Request(self.middlewares, timeout)
+        self.validate = Validator()
         self.key = key
         self.secret = secret
         self.timeout = timeout
@@ -114,11 +85,9 @@ class Client(object):
             >>> len(response_with_constituents.text)
             160206
         """
-        self._validate_reference_type(reference_type)
-        self._validate_input(input, (Docdb, Epodoc), "family")
-        constituents = self._validate_constituents(
-            constituents, self.__family_constituents__, "family"
-        )
+        self.validate.reference_type(reference_type)
+        self.validate.family_input(input)
+        constituents = self.validate.family_constituents(constituents)
 
         if endpoint is not None:
             warnings.warn(
@@ -160,7 +129,7 @@ class Client(object):
         Returns:
             requests.Response: a requests.Response object.
         """
-        self._validate_image_request(path, range)
+        self.validate.image_request(path, range)
         return self._image_request(path, range, document_format)
 
     def legal(
@@ -188,8 +157,8 @@ class Client(object):
             This service provides access to legal status information for patents
             as documented in chapter 3.5 of the OPS v3.2 documentation.˜
         """
-        self._validate_reference_type(reference_type)
-        self._validate_input(input, (Docdb, Epodoc), "legal")
+        self.validate.reference_type(reference_type)
+        self.validate.legal_input(input)
 
         return self._service_request(
             dict(
@@ -248,28 +217,8 @@ class Client(object):
             It is especially important to include the date of publication in the input
             whenever possible because number formatting may vary depending on the date.
         """
-        possible_conversions = {
-            "docdb": ["original", "epodoc"],
-            "epodoc": ["original"],
-            "original": ["docdb", "epodoc"],
-        }
-        self._validate_reference_type(reference_type)
-        self._validate_input(input, (Original, Docdb, Epodoc), "number")
-        if output_format not in self.__input_formats__:
-            raise exceptions.InvalidNumberConversion(
-                "output_format must be one of {0}; got {1!r}".format(
-                    ", ".join(repr(value) for value in self.__input_formats__),
-                    output_format,
-                )
-            )
-
-        input_format = self._input_format_name(input)
-        if output_format not in possible_conversions[input_format]:
-            raise exceptions.InvalidNumberConversion(
-                "Cannot convert from {0} to {1}".format(
-                    input_format, output_format
-                )
-            )
+        self.validate.reference_type(reference_type)
+        self.validate.number_conversion(input, output_format)
         return self._service_request(
             dict(
                 service=self.__number_path__,
@@ -308,12 +257,10 @@ class Client(object):
            - client.published_data(..., endpoint='images',...) to retrieve the image path, then
            - client.image(path=...)
         """
-        self._validate_reference_type(reference_type)
-        self._validate_input(
-            input, (Docdb, Epodoc), "published-data", allow_bulk=True
-        )
-        self._validate_published_data_endpoint(endpoint)
-        constituents = self._validate_published_data_constituents(
+        self.validate.reference_type(reference_type)
+        self.validate.published_data_input(input)
+        self.validate.published_data_endpoint(endpoint)
+        constituents = self.validate.published_data_constituents(
             endpoint, constituents
         )
 
@@ -338,12 +285,10 @@ class Client(object):
         Performs a bibliographic search ussing common query language (CQL) to retrieve the data.
         Possible constituents: "abstract", "biblio" and/or "full-cycle".
         """
-        self._validate_cql(cql)
-        self._validate_range(range_begin, range_end)
-        constituents = self._validate_constituents(
-            constituents,
-            self.__published_data_search_constituents__,
-            "published-data search",
+        self.validate.cql(cql)
+        self.validate.search_range(range_begin, range_end)
+        constituents = self.validate.published_data_search_constituents(
+            constituents
         )
 
         range = dict(key="X-OPS-Range", begin=range_begin, end=range_end)
@@ -374,11 +319,9 @@ class Client(object):
         2) the default behaviour of the register retrieval is biblio, so you don't have to add the
            biblio constituent if you want to retrieve only bibliographic data.
         """
-        self._validate_reference_type(reference_type)
-        self._validate_input(input, (Epodoc,), "register")
-        constituents = self._validate_constituents(
-            constituents, self.__register_constituents__, "register"
-        )
+        self.validate.reference_type(reference_type)
+        self.validate.register_input(input)
+        constituents = self.validate.register_constituents(constituents)
         constituents = constituents or ["biblio"]
         return self._service_request(
             dict(
@@ -401,8 +344,8 @@ class Client(object):
             >>> print(response.text)
 
         """
-        self._validate_cql(cql)
-        self._validate_range(range_begin, range_end)
+        self.validate.cql(cql)
+        self.validate.search_range(range_begin, range_end)
 
         range = dict(key="Range", begin=range_begin, end=range_end)
         return self._search_request(
@@ -417,190 +360,6 @@ class Client(object):
         ):
             self._acquire_token()
         return self._access_token
-
-    @staticmethod
-    def _input_format_name(input):
-        for klass in (Original, Docdb, Epodoc):
-            if isinstance(input, klass):
-                return klass.__name__.lower()
-        return input.__class__.__name__.lower()
-
-    @staticmethod
-    def _format_allowed(values):
-        return ", ".join(repr(value) for value in values)
-
-    @staticmethod
-    def _format_input_types(allowed_types):
-        names = [klass.__name__ for klass in allowed_types]
-        if len(names) == 1:
-            return names[0]
-        return "{0} or {1}".format(", ".join(names[:-1]), names[-1])
-
-    def _validate_reference_type(self, reference_type):
-        if reference_type not in self.__reference_types__:
-            raise exceptions.InvalidReferenceType(
-                "reference_type must be one of {0}; got {1!r}".format(
-                    self._format_allowed(self.__reference_types__),
-                    reference_type,
-                )
-            )
-
-    def _validate_input(self, input, allowed_types, service, allow_bulk=False):
-        if allow_bulk and isinstance(input, list):
-            inputs = input
-        else:
-            inputs = [input]
-
-        if not inputs:
-            raise exceptions.InvalidInput(
-                "input must not be empty for the {0} service".format(service)
-            )
-
-        for item in inputs:
-            self._validate_input_item(item, allowed_types, service)
-
-    def _validate_input_item(self, input, allowed_types, service):
-        if input is None:
-            raise exceptions.MissingRequiredValue(
-                "input is required for the {0} service".format(service)
-            )
-        if isinstance(input, Original) and Original not in allowed_types:
-            raise exceptions.InvalidInput(
-                "The {0} service does not support Original input. "
-                "Use {1} input, or convert the number with "
-                "Client.number() first.".format(
-                    service,
-                    self._format_input_types(allowed_types),
-                )
-            )
-        if not isinstance(input, allowed_types):
-            raise exceptions.InvalidInput(
-                "The {0} service requires {1} input; got {2}.".format(
-                    service,
-                    self._format_input_types(allowed_types),
-                    type(input).__name__,
-                )
-            )
-
-    def _validate_constituents(self, constituents, allowed, service):
-        if constituents is None:
-            return None
-        if isinstance(constituents, str):
-            raise exceptions.InvalidConstituent(
-                "constituents must be a list of strings, not a single "
-                "string; did you mean constituents=[{0!r}]?".format(
-                    constituents
-                )
-            )
-        if not isinstance(constituents, (list, tuple, set)):
-            raise exceptions.InvalidConstituent(
-                "constituents must be a list of strings; got {0!r}".format(
-                    constituents
-                )
-            )
-
-        values = list(constituents)
-        for constituent in values:
-            if not isinstance(constituent, str):
-                raise exceptions.InvalidConstituent(
-                    "each constituent must be a string; got {0!r}".format(
-                        constituent
-                    )
-                )
-            if constituent not in allowed:
-                self._raise_invalid_constituent(constituent, allowed, service)
-        return values
-
-    def _raise_invalid_constituent(self, constituent, allowed, service):
-        if constituent in self.__published_data_endpoints__:
-            raise exceptions.InvalidConstituent(
-                "{0!r} is an endpoint, not a constituent. "
-                "If you are using Client.published_data(), pass it as "
-                "endpoint={0!r} instead.".format(constituent)
-            )
-        raise exceptions.InvalidConstituent(
-            "The {0} service does not support constituent {1!r}. "
-            "Valid constituents are: {2}.".format(
-                service,
-                constituent,
-                self._format_allowed(allowed),
-            )
-        )
-
-    def _validate_published_data_endpoint(self, endpoint):
-        if endpoint is None:
-            return
-        if endpoint not in self.__published_data_endpoints__:
-            if endpoint in self.__published_data_constituents__:
-                raise exceptions.InvalidEndpoint(
-                    "{0!r} is a constituent, not an endpoint. "
-                    "If you are using Client.published_data(), pass it "
-                    "using constituents=[{0!r}] instead.".format(endpoint)
-                )
-            raise exceptions.InvalidEndpoint(
-                "endpoint must be one of {0}; got {1!r}".format(
-                    self._format_allowed(self.__published_data_endpoints__),
-                    endpoint,
-                )
-            )
-
-    def _validate_published_data_constituents(self, endpoint, constituents):
-        if constituents is None:
-            return None
-
-        constituents = self._validate_constituents(
-            constituents,
-            self.__published_data_constituents__,
-            "published-data",
-        )
-        if constituents and endpoint not in (None, "biblio", "equivalents"):
-            raise exceptions.InvalidConstituent(
-                "constituents are only supported for the 'biblio' and "
-                "'equivalents' endpoints; endpoint {0!r} does not accept "
-                "constituents.".format(endpoint)
-            )
-        return constituents
-
-    def _validate_image_request(self, path, range):
-        if not isinstance(path, str) or not path.strip():
-            raise exceptions.MissingRequiredValue(
-                "path must be a non-empty string"
-            )
-        if not isinstance(range, int) or isinstance(range, bool) or range < 1:
-            raise exceptions.InvalidRange(
-                "range must be a positive integer; got {0!r}".format(range)
-            )
-
-    def _validate_cql(self, cql):
-        if not isinstance(cql, str) or not cql.strip():
-            raise exceptions.MissingRequiredValue(
-                "cql must be a non-empty string"
-            )
-
-    def _validate_range(self, range_begin, range_end):
-        for name, value in (
-            ("range_begin", range_begin),
-            ("range_end", range_end),
-        ):
-            if not isinstance(value, int) or isinstance(value, bool):
-                raise exceptions.InvalidRange(
-                    "{0} must be an integer; got {1!r}".format(name, value)
-                )
-        if range_begin < 1:
-            raise exceptions.InvalidRange(
-                "range_begin must be at least 1; got {0!r}".format(range_begin)
-            )
-        if range_end < range_begin:
-            raise exceptions.InvalidRange(
-                "range_end must be greater than or equal to range_begin; "
-                "got {0!r} and {1!r}".format(range_begin, range_end)
-            )
-        if range_end - range_begin + 1 > self.__max_range_size__:
-            raise exceptions.InvalidRange(
-                "range must contain at most {0} results; got {1!r}-{2!r}".format(
-                    self.__max_range_size__, range_begin, range_end
-                )
-            )
 
     def _acquire_token(self):
         headers = {
@@ -673,7 +432,9 @@ class Client(object):
     # }
     def _make_request_url(self, info):
         _input = info.get("input", None)
-        input_format = self._input_format_name(_input) if _input else None
+        input_format = (
+            self.validate.input_format_name(_input) if _input else None
+        )
         constituents = info.get("constituents") or []
 
         parts_pre = [

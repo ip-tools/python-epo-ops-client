@@ -2,8 +2,9 @@
 
 ## In progress
 
-- Added sanity checks so invalid requests fail with descriptive exceptions
-  before being sent to OPS. This covers reference types, input formats,
+- Added a central `epo_ops.validator.Validator` with sanity checks so invalid
+  requests fail with descriptive exceptions before being sent to OPS. This
+  covers reference types, input formats,
   endpoints, constituents, search ranges, CQL queries, and image requests.
   In particular, `Original` input is now rejected outside the number service
   (see [#84](https://github.com/ip-tools/python-epo-ops-client/issues/84)),
