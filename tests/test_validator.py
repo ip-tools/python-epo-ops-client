@@ -11,6 +11,7 @@ from epo_ops.exceptions import (
     MissingRequiredValue,
 )
 from epo_ops.models import Docdb, Epodoc, Original
+from epo_ops.validator import Validator
 
 DOCDB = Docdb("1000000", "EP", "A1")
 EPODOC = Epodoc("EP1000000")
@@ -18,14 +19,19 @@ ORIGINAL = Original("2006-147056", country_code="JP", kind_code="A")
 IMAGE_PATH = "published-data/images/EP/1000000/A1/fullimage"
 
 
-def _unexpected_request(*args, **kwargs):
+def unexpected_request(*args, **kwargs):
     raise AssertionError("a request was made before validation failed")
+
+
+@pytest.fixture
+def validator():
+    return Validator()
 
 
 @pytest.fixture
 def client(monkeypatch):
     client = Client("key", "secret")
-    monkeypatch.setattr(client, "_make_request", _unexpected_request)
+    monkeypatch.setattr(client, "_make_request", unexpected_request)
     return client
 
 
@@ -42,11 +48,11 @@ def recording_client(monkeypatch):
     return client, calls
 
 
-def test_input_format_name_falls_back_to_class_name():
+def test_input_format_name_falls_back_to_class_name(validator):
     class CustomInput:
         pass
 
-    assert Client._input_format_name(CustomInput()) == "custominput"
+    assert validator.input_format_name(CustomInput()) == "custominput"
 
 
 @pytest.mark.parametrize(
@@ -365,7 +371,8 @@ def test_image_accepts_valid_request(recording_client):
 
     client.image(IMAGE_PATH, 2)
 
-    url, data, _args, kwargs = calls[0]
+    url, data, args, kwargs = calls[0]
+    assert args == ()
     assert url.endswith("/published-data/images")
     assert data == "EP/1000000/A1/fullimage"
     assert kwargs["params"] == {"Range": 2}

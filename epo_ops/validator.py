@@ -1,0 +1,289 @@
+# -*- coding: utf-8 -*-
+
+from . import exceptions
+from .models import Docdb, Epodoc, Original
+
+REFERENCE_TYPES = ("publication", "application", "priority")
+INPUT_FORMATS = ("original", "docdb", "epodoc")
+PUBLISHED_DATA_ENDPOINTS = (
+    "abstract",
+    "biblio",
+    "claims",
+    "description",
+    "equivalents",
+    "fulltext",
+    "images",
+)
+FAMILY_INPUT_TYPES = (Docdb, Epodoc)
+LEGAL_INPUT_TYPES = (Docdb, Epodoc)
+NUMBER_INPUT_TYPES = (Original, Docdb, Epodoc)
+PUBLISHED_DATA_INPUT_TYPES = (Docdb, Epodoc)
+REGISTER_INPUT_TYPES = (Epodoc,)
+FAMILY_CONSTITUENTS = ("biblio", "legal")
+PUBLISHED_DATA_CONSTITUENTS = (
+    "abstract",
+    "biblio",
+    "full-cycle",
+    "images",
+)
+PUBLISHED_DATA_SEARCH_CONSTITUENTS = (
+    "abstract",
+    "biblio",
+    "full-cycle",
+)
+REGISTER_CONSTITUENTS = (
+    "biblio",
+    "events",
+    "procedural-steps",
+    "upp",
+)
+MAX_RANGE_SIZE = 100
+NUMBER_CONVERSIONS = {
+    "docdb": ("original", "epodoc"),
+    "epodoc": ("original",),
+    "original": ("docdb", "epodoc"),
+}
+
+
+class Validator(object):
+    """Validate request arguments before they are sent to OPS."""
+
+    @staticmethod
+    def input_format_name(document):
+        for model in (Original, Docdb, Epodoc):
+            if isinstance(document, model):
+                return model.__name__.lower()
+        return document.__class__.__name__.lower()
+
+    @staticmethod
+    def format_allowed(values):
+        return ", ".join(repr(value) for value in values)
+
+    @staticmethod
+    def format_input_types(allowed_types):
+        names = [model.__name__ for model in allowed_types]
+        if len(names) == 1:
+            return names[0]
+        return "{0} or {1}".format(", ".join(names[:-1]), names[-1])
+
+    def reference_type(self, reference_type):
+        if reference_type not in REFERENCE_TYPES:
+            raise exceptions.InvalidReferenceType(
+                "reference_type must be one of {0}; got {1!r}".format(
+                    self.format_allowed(REFERENCE_TYPES), reference_type
+                )
+            )
+
+    def document_input(
+        self, document, allowed_types, service, allow_bulk=False
+    ):
+        if allow_bulk and isinstance(document, list):
+            documents = document
+        else:
+            documents = [document]
+
+        if not documents:
+            raise exceptions.InvalidInput(
+                "input must not be empty for the {0} service".format(service)
+            )
+
+        for item in documents:
+            self.single_document_input(item, allowed_types, service)
+
+    def single_document_input(self, document, allowed_types, service):
+        if document is None:
+            raise exceptions.MissingRequiredValue(
+                "input is required for the {0} service".format(service)
+            )
+        if isinstance(document, Original) and Original not in allowed_types:
+            raise exceptions.InvalidInput(
+                "The {0} service does not support Original input. "
+                "Use {1} input, or convert the number with "
+                "Client.number() first.".format(
+                    service,
+                    self.format_input_types(allowed_types),
+                )
+            )
+        if not isinstance(document, allowed_types):
+            raise exceptions.InvalidInput(
+                "The {0} service requires {1} input; got {2}.".format(
+                    service,
+                    self.format_input_types(allowed_types),
+                    type(document).__name__,
+                )
+            )
+
+    def family_input(self, document):
+        self.document_input(document, FAMILY_INPUT_TYPES, "family")
+
+    def legal_input(self, document):
+        self.document_input(document, LEGAL_INPUT_TYPES, "legal")
+
+    def number_input(self, document):
+        self.document_input(document, NUMBER_INPUT_TYPES, "number")
+
+    def published_data_input(self, document):
+        self.document_input(
+            document,
+            PUBLISHED_DATA_INPUT_TYPES,
+            "published-data",
+            allow_bulk=True,
+        )
+
+    def register_input(self, document):
+        self.document_input(document, REGISTER_INPUT_TYPES, "register")
+
+    def constituents(self, constituents, allowed, service):
+        if constituents is None:
+            return None
+        if isinstance(constituents, str):
+            raise exceptions.InvalidConstituent(
+                "constituents must be a list of strings, not a single "
+                "string; did you mean constituents=[{0!r}]?".format(
+                    constituents
+                )
+            )
+        if not isinstance(constituents, (list, tuple, set)):
+            raise exceptions.InvalidConstituent(
+                "constituents must be a list of strings; got {0!r}".format(
+                    constituents
+                )
+            )
+
+        values = list(constituents)
+        for constituent in values:
+            if not isinstance(constituent, str):
+                raise exceptions.InvalidConstituent(
+                    "each constituent must be a string; got {0!r}".format(
+                        constituent
+                    )
+                )
+            if constituent not in allowed:
+                self.invalid_constituent(constituent, allowed, service)
+        return values
+
+    def invalid_constituent(self, constituent, allowed, service):
+        if constituent in PUBLISHED_DATA_ENDPOINTS:
+            raise exceptions.InvalidConstituent(
+                "{0!r} is an endpoint, not a constituent. "
+                "If you are using Client.published_data(), pass it as "
+                "endpoint={0!r} instead.".format(constituent)
+            )
+        raise exceptions.InvalidConstituent(
+            "The {0} service does not support constituent {1!r}. "
+            "Valid constituents are: {2}.".format(
+                service,
+                constituent,
+                self.format_allowed(allowed),
+            )
+        )
+
+    def family_constituents(self, constituents):
+        return self.constituents(constituents, FAMILY_CONSTITUENTS, "family")
+
+    def published_data_search_constituents(self, constituents):
+        return self.constituents(
+            constituents,
+            PUBLISHED_DATA_SEARCH_CONSTITUENTS,
+            "published-data search",
+        )
+
+    def register_constituents(self, constituents):
+        return self.constituents(
+            constituents, REGISTER_CONSTITUENTS, "register"
+        )
+
+    def published_data_endpoint(self, endpoint):
+        if endpoint is None:
+            return
+        if endpoint not in PUBLISHED_DATA_ENDPOINTS:
+            if endpoint in PUBLISHED_DATA_CONSTITUENTS:
+                raise exceptions.InvalidEndpoint(
+                    "{0!r} is a constituent, not an endpoint. "
+                    "If you are using Client.published_data(), pass it "
+                    "using constituents=[{0!r}] instead.".format(endpoint)
+                )
+            raise exceptions.InvalidEndpoint(
+                "endpoint must be one of {0}; got {1!r}".format(
+                    self.format_allowed(PUBLISHED_DATA_ENDPOINTS),
+                    endpoint,
+                )
+            )
+
+    def published_data_constituents(self, endpoint, constituents):
+        if constituents is None:
+            return None
+
+        constituents = self.constituents(
+            constituents,
+            PUBLISHED_DATA_CONSTITUENTS,
+            "published-data",
+        )
+        if constituents and endpoint not in (None, "biblio", "equivalents"):
+            raise exceptions.InvalidConstituent(
+                "constituents are only supported for the 'biblio' and "
+                "'equivalents' endpoints; endpoint {0!r} does not accept "
+                "constituents.".format(endpoint)
+            )
+        return constituents
+
+    def image_request(self, path, page):
+        if not isinstance(path, str) or not path.strip():
+            raise exceptions.MissingRequiredValue(
+                "path must be a non-empty string"
+            )
+        if not isinstance(page, int) or isinstance(page, bool) or page < 1:
+            raise exceptions.InvalidRange(
+                "range must be a positive integer; got {0!r}".format(page)
+            )
+
+    def cql(self, cql):
+        if not isinstance(cql, str) or not cql.strip():
+            raise exceptions.MissingRequiredValue(
+                "cql must be a non-empty string"
+            )
+
+    def search_range(self, range_begin, range_end):
+        for name, value in (
+            ("range_begin", range_begin),
+            ("range_end", range_end),
+        ):
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise exceptions.InvalidRange(
+                    "{0} must be an integer; got {1!r}".format(name, value)
+                )
+        if range_begin < 1:
+            raise exceptions.InvalidRange(
+                "range_begin must be at least 1; got {0!r}".format(range_begin)
+            )
+        if range_end < range_begin:
+            raise exceptions.InvalidRange(
+                "range_end must be greater than or equal to range_begin; "
+                "got {0!r} and {1!r}".format(range_begin, range_end)
+            )
+        if range_end - range_begin + 1 > MAX_RANGE_SIZE:
+            raise exceptions.InvalidRange(
+                "range must contain at most {0} results; got {1!r}-{2!r}".format(
+                    MAX_RANGE_SIZE, range_begin, range_end
+                )
+            )
+
+    def number_output_format(self, output_format):
+        if output_format not in INPUT_FORMATS:
+            raise exceptions.InvalidNumberConversion(
+                "output_format must be one of {0}; got {1!r}".format(
+                    self.format_allowed(INPUT_FORMATS), output_format
+                )
+            )
+
+    def number_conversion(self, document, output_format):
+        self.number_input(document)
+        self.number_output_format(output_format)
+        input_format = self.input_format_name(document)
+        if output_format not in NUMBER_CONVERSIONS[input_format]:
+            raise exceptions.InvalidNumberConversion(
+                "Cannot convert from {0} to {1}".format(
+                    input_format, output_format
+                )
+            )
+        return input_format
