@@ -2,6 +2,8 @@
 
 ## In progress
 
+## 4.2.4 (2026-12-07)
+
 - Permitted installation of `python-dateutil` up to 4.*
 
 ## 4.2.3 (2026-10-19)
