@@ -42,6 +42,13 @@ def recording_client(monkeypatch):
     return client, calls
 
 
+def test_input_format_name_falls_back_to_class_name():
+    class CustomInput:
+        pass
+
+    assert Client._input_format_name(CustomInput()) == "custominput"
+
+
 @pytest.mark.parametrize(
     "call",
     [
