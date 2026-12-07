@@ -2,6 +2,15 @@
 
 ## In progress
 
+- Added sanity checks so invalid requests fail with descriptive exceptions
+  before being sent to OPS. This covers reference types, input formats,
+  endpoints, constituents, search ranges, CQL queries, and image requests.
+  In particular, `Original` input is now rejected outside the number service
+  (see [#84](https://github.com/ip-tools/python-epo-ops-client/issues/84)),
+  and endpoint names such as `description` are rejected as constituents
+  with a hint to use the `endpoint` argument instead (see
+  [discussion #56](https://github.com/ip-tools/python-epo-ops-client/discussions/56)).
+
 ## 4.3.0 (2026-12-09)
 
 - Added support for multiple documents to the `Docdb` model. See
