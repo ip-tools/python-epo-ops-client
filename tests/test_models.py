@@ -87,6 +87,16 @@ def test_docdb_multiple_required():
         Docdb([])
 
 
+def test_docdb_number_and_data_points_conflict():
+    with raises(TypeError, match="Provide either number or data_points"):
+        Docdb(
+            "1000000",
+            "EP",
+            "A1",
+            data_points=[("1000001", "EP", "A1")],
+        )
+
+
 def test_docdb_multiple_invalid_data_point():
     with raises(TypeError):
         Docdb(["1000000"])
