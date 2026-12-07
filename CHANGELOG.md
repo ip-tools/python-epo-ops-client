@@ -2,6 +2,8 @@
 
 ## In progress
 
+- Permitted installation of `python-dateutil` up to 4.*
+
 ## 4.2.3 (2026-10-19)
 
 - Verified support for Python 3.15
