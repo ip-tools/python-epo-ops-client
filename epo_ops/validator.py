@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+"""Request argument validation for the OPS client."""
+
 from . import exceptions
 from .models import Docdb, Epodoc, Original
 
@@ -50,6 +52,7 @@ class Validator(object):
 
     @staticmethod
     def input_format_name(document):
+        """Return the OPS input format name for a document model."""
         for model in (Original, Docdb, Epodoc):
             if isinstance(document, model):
                 return model.__name__.lower()
@@ -57,16 +60,19 @@ class Validator(object):
 
     @staticmethod
     def format_allowed(values):
+        """Format allowed string values for error messages."""
         return ", ".join(repr(value) for value in values)
 
     @staticmethod
     def format_input_types(allowed_types):
+        """Format allowed document classes for error messages."""
         names = [model.__name__ for model in allowed_types]
         if len(names) == 1:
             return names[0]
         return "{0} or {1}".format(", ".join(names[:-1]), names[-1])
 
     def reference_type(self, reference_type):
+        """Validate an OPS reference type."""
         if reference_type not in REFERENCE_TYPES:
             raise exceptions.InvalidReferenceType(
                 "reference_type must be one of {0}; got {1!r}".format(
@@ -77,6 +83,7 @@ class Validator(object):
     def document_input(
         self, document, allowed_types, service, allow_bulk=False
     ):
+        """Validate a document, or a list of documents, for a service."""
         if allow_bulk and isinstance(document, list):
             documents = document
         else:
@@ -91,6 +98,7 @@ class Validator(object):
             self.single_document_input(item, allowed_types, service)
 
     def single_document_input(self, document, allowed_types, service):
+        """Validate a single document model for a service."""
         if document is None:
             raise exceptions.MissingRequiredValue(
                 "input is required for the {0} service".format(service)
@@ -114,15 +122,19 @@ class Validator(object):
             )
 
     def family_input(self, document):
+        """Validate a document for the family service."""
         self.document_input(document, FAMILY_INPUT_TYPES, "family")
 
     def legal_input(self, document):
+        """Validate a document for the legal service."""
         self.document_input(document, LEGAL_INPUT_TYPES, "legal")
 
     def number_input(self, document):
+        """Validate a document for the number service."""
         self.document_input(document, NUMBER_INPUT_TYPES, "number")
 
     def published_data_input(self, document):
+        """Validate one or more documents for the published-data service."""
         self.document_input(
             document,
             PUBLISHED_DATA_INPUT_TYPES,
@@ -131,9 +143,11 @@ class Validator(object):
         )
 
     def register_input(self, document):
+        """Validate a document for the register service."""
         self.document_input(document, REGISTER_INPUT_TYPES, "register")
 
     def constituents(self, constituents, allowed, service):
+        """Validate a constituent list against allowed values."""
         if constituents is None:
             return None
         if isinstance(constituents, str):
@@ -163,6 +177,7 @@ class Validator(object):
         return values
 
     def invalid_constituent(self, constituent, allowed, service):
+        """Raise an informative error for an unsupported constituent."""
         if constituent in PUBLISHED_DATA_ENDPOINTS:
             raise exceptions.InvalidConstituent(
                 "{0!r} is an endpoint, not a constituent. "
@@ -179,9 +194,11 @@ class Validator(object):
         )
 
     def family_constituents(self, constituents):
+        """Validate constituents for the family service."""
         return self.constituents(constituents, FAMILY_CONSTITUENTS, "family")
 
     def published_data_search_constituents(self, constituents):
+        """Validate constituents for the published-data search service."""
         return self.constituents(
             constituents,
             PUBLISHED_DATA_SEARCH_CONSTITUENTS,
@@ -189,11 +206,13 @@ class Validator(object):
         )
 
     def register_constituents(self, constituents):
+        """Validate constituents for the register service."""
         return self.constituents(
             constituents, REGISTER_CONSTITUENTS, "register"
         )
 
     def published_data_endpoint(self, endpoint):
+        """Validate a published-data endpoint."""
         if endpoint is None:
             return
         if endpoint not in PUBLISHED_DATA_ENDPOINTS:
@@ -211,6 +230,7 @@ class Validator(object):
             )
 
     def published_data_constituents(self, endpoint, constituents):
+        """Validate published-data constituents for an endpoint."""
         if constituents is None:
             return None
 
@@ -228,6 +248,7 @@ class Validator(object):
         return constituents
 
     def image_request(self, path, page):
+        """Validate an image path and page number."""
         if not isinstance(path, str) or not path.strip():
             raise exceptions.MissingRequiredValue(
                 "path must be a non-empty string"
@@ -238,12 +259,14 @@ class Validator(object):
             )
 
     def cql(self, cql):
+        """Validate a non-empty CQL query string."""
         if not isinstance(cql, str) or not cql.strip():
             raise exceptions.MissingRequiredValue(
                 "cql must be a non-empty string"
             )
 
     def search_range(self, range_begin, range_end):
+        """Validate a search range and its maximum size."""
         for name, value in (
             ("range_begin", range_begin),
             ("range_end", range_end),
@@ -269,6 +292,7 @@ class Validator(object):
             )
 
     def number_output_format(self, output_format):
+        """Validate a number-service output format."""
         if output_format not in INPUT_FORMATS:
             raise exceptions.InvalidNumberConversion(
                 "output_format must be one of {0}; got {1!r}".format(
@@ -277,6 +301,7 @@ class Validator(object):
             )
 
     def number_conversion(self, document, output_format):
+        """Validate a number-service conversion and return the input format."""
         self.number_input(document)
         self.number_output_format(output_format)
         input_format = self.input_format_name(document)
