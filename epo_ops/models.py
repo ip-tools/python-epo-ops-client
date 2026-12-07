@@ -37,12 +37,55 @@ class Original(BaseInput):
 
 
 class Docdb(BaseInput):
-    def __init__(self, number, country_code, kind_code, date=None):
+    def __init__(
+        self,
+        number=None,
+        country_code=None,
+        kind_code=None,
+        date=None,
+        data_points=None,
+    ):
+        if data_points is not None:
+            if number is not None:
+                raise TypeError(
+                    "Provide either number or data_points, not both"
+                )
+            number = data_points
+        if isinstance(number, (list, tuple)):
+            self.data_points = self._prepare_data_points(number)
+            return
         if not all([number, country_code, kind_code]):
             raise MissingRequiredValue(
                 "number, country_code, and kind_code must be present"
             )
         super(Docdb, self).__init__(number, country_code, kind_code, date)
+
+    @staticmethod
+    def _prepare_data_points(data_points):
+        if not data_points:
+            raise MissingRequiredValue(
+                "number, country_code, and kind_code must be present"
+            )
+
+        prepared = []
+        for data_point in data_points:
+            if isinstance(data_point, Docdb):
+                prepared.append(data_point)
+            elif isinstance(data_point, (list, tuple)):
+                prepared.append(Docdb(*data_point))
+            else:
+                raise TypeError(
+                    "Data points must be Docdb instances or sequences of "
+                    "number, country_code, kind_code, and optional date"
+                )
+        return prepared
+
+    def as_api_input(self):
+        if hasattr(self, "data_points"):
+            return "\n".join(
+                data_point.as_api_input() for data_point in self.data_points
+            )
+        return super(Docdb, self).as_api_input()
 
 
 class Epodoc(BaseInput):

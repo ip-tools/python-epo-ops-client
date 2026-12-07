@@ -69,6 +69,29 @@ def test_docdb_as_api_input():
     assert Docdb(*params).as_api_input() == expected
 
 
+def test_docdb_multiple_as_api_input():
+    data_points = [
+        ["US08/921,321", "CC", "B2", "20140122"],
+        ["1000000", "EP", "A1"],
+    ]
+    expected = "(CC).(US08/921%2C321).(B2).(20140122)\n(EP).(1000000).(A1)"
+    assert Docdb(data_points).as_api_input() == expected
+    assert Docdb(data_points=data_points).as_api_input() == expected
+
+    documents = [Docdb(*data_point) for data_point in data_points]
+    assert Docdb(documents).as_api_input() == expected
+
+
+def test_docdb_multiple_required():
+    with raises(MissingRequiredValue):
+        Docdb([])
+
+
+def test_docdb_multiple_invalid_data_point():
+    with raises(TypeError):
+        Docdb(["1000000"])
+
+
 def test_epodoc_as_api_input():
     params = ["US08/921,321", "B2", "20140122"]
     assert Epodoc(*params).as_api_input() == "(US08/921%2C321).(B2).(20140122)"

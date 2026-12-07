@@ -95,7 +95,20 @@ Currently the Client knows how to issue request for the following services:
 | `register_search(cql, range_begin=1, range_end=25)`                           | register/search       | other     |
 
 Bulk operations can be achieved by passing a list of valid models to the
-published_data input field.
+published_data input field, or by passing a list of document identifiers to the
+Docdb model.
+
+```python
+response = client.published_data(
+    reference_type="publication",
+    input=epo_ops.models.Docdb(
+        [
+            ("1000000", "EP", "A1"),
+            ("1000001", "EP", "A1"),
+        ]
+    ),
+)
+```
 
 See the [OPS guide][] or use the [Developer's Area][] for more information on
 how to use each service.
