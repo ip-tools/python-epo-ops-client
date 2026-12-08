@@ -20,6 +20,16 @@ ORIGINAL = Original("2006-147056", country_code="JP", kind_code="A")
 IMAGE_PATH = "published-data/images/EP/1000000/A1/fullimage"
 
 
+class Indexable:
+    """Test double implementing only __index__."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def __index__(self):
+        return self.value
+
+
 def unexpected_request(*args, **kwargs):
     raise AssertionError("a request was made before validation failed")
 
@@ -44,16 +54,12 @@ def test_input_format_name_rejects_unknown_types(validator):
         validator.input_format_name(CustomInput())
 
 
-def test_is_int_accepts_integer_like_values(validator):
-    class Indexable:
-        def __index__(self):
-            return 1
-
-    assert validator.is_int(1)
-    assert validator.is_int(Indexable())
-    assert not validator.is_int(True)
-    assert not validator.is_int(1.5)
-    assert not validator.is_int("1")
+def test_as_int_normalizes_integer_like_values(validator):
+    assert validator.as_int(7) == 7
+    assert validator.as_int(Indexable(7)) == 7
+    assert validator.as_int(True) is None
+    assert validator.as_int(1.5) is None
+    assert validator.as_int("1") is None
 
 
 @pytest.mark.parametrize(
@@ -370,6 +376,18 @@ def test_search_accepts_valid_range(recording_client, begin, end):
     assert calls[1][2][0] == {"Range": range_value}
 
 
+def test_search_accepts_integer_like_range(recording_client):
+    client, calls = recording_client
+
+    client.published_data_search("applicant=IBM", Indexable(1), Indexable(100))
+    client.register_search("applicant=IBM", Indexable(50), Indexable(60))
+
+    assert calls[0][0].endswith("/published-data/search")
+    assert calls[0][2][0] == {"X-OPS-Range": "1-100"}
+    assert calls[1][0].endswith("/register/search")
+    assert calls[1][2][0] == {"Range": "50-60"}
+
+
 @pytest.mark.parametrize("image_path", ["", "   ", None])
 def test_image_requires_path(client, image_path):
     with pytest.raises(
@@ -394,6 +412,18 @@ def test_image_accepts_valid_request(recording_client):
     assert url.endswith("/published-data/images")
     assert data == "EP/1000000/A1/fullimage"
     assert kwargs["params"] == {"Range": 2}
+
+
+def test_image_accepts_integer_like_page(recording_client):
+    client, calls = recording_client
+
+    client.image(IMAGE_PATH, Indexable(3))
+
+    url, data, args, kwargs = calls[0]
+    assert args == ()
+    assert url.endswith("/published-data/images")
+    assert data == "EP/1000000/A1/fullimage"
+    assert kwargs["params"] == {"Range": 3}
 
 
 @pytest.mark.parametrize("output_format", ["foo", "", None, "Docdb"])

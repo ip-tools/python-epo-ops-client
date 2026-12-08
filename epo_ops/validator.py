@@ -77,15 +77,14 @@ class Validator(object):
         return "{0} or {1}".format(", ".join(names[:-1]), names[-1])
 
     @staticmethod
-    def is_int(value):
-        """Return whether a value can be used as an integer index."""
+    def as_int(value):
+        """Return the integer index for a value, or None when invalid."""
         if isinstance(value, bool):
-            return False
+            return None
         try:
-            operator.index(value)
+            return operator.index(value)
         except TypeError:
-            return False
-        return True
+            return None
 
     @staticmethod
     def non_empty_str(value):
@@ -274,15 +273,17 @@ class Validator(object):
         return constituents
 
     def image_request(self, path, page):
-        """Validate an image path and page number."""
+        """Validate an image path and page number and return the page."""
         if not self.non_empty_str(path):
             raise exceptions.MissingRequiredValue(
                 "path must be a non-empty string"
             )
-        if not self.is_int(page) or page < 1:
+        normalized = self.as_int(page)
+        if normalized is None or normalized < 1:
             raise exceptions.InvalidRange(
                 "range must be a positive integer; got {0!r}".format(page)
             )
+        return normalized
 
     def cql(self, cql):
         """Validate a non-empty CQL query string."""
@@ -292,15 +293,18 @@ class Validator(object):
             )
 
     def search_range(self, range_begin, range_end):
-        """Validate a search range and its maximum size."""
-        for name, value in (
-            ("range_begin", range_begin),
-            ("range_end", range_end),
-        ):
-            if not self.is_int(value):
-                raise exceptions.InvalidRange(
-                    "{0} must be an integer; got {1!r}".format(name, value)
-                )
+        """Validate a search range and return its normalized bounds."""
+        begin = self.as_int(range_begin)
+        end = self.as_int(range_end)
+        if begin is None:
+            raise exceptions.InvalidRange(
+                "range_begin must be an integer; got {0!r}".format(range_begin)
+            )
+        if end is None:
+            raise exceptions.InvalidRange(
+                "range_end must be an integer; got {0!r}".format(range_end)
+            )
+        range_begin, range_end = begin, end
         if range_begin < 1:
             raise exceptions.InvalidRange(
                 "range_begin must be at least 1; got {0!r}".format(range_begin)
@@ -316,6 +320,7 @@ class Validator(object):
                     MAX_RANGE_SIZE, range_begin, range_end
                 )
             )
+        return range_begin, range_end
 
     def number_output_format(self, output_format):
         """Validate a number-service output format."""
