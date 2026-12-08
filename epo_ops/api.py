@@ -133,8 +133,8 @@ class Client(object):
         Returns:
             requests.Response: a requests.Response object.
         """
-        self.validate.image_request(path, range)
-        return self._image_request(path, range, document_format)
+        page = self.validate.image_request(path, range)
+        return self._image_request(path, page, document_format)
 
     def legal(
         self,
@@ -291,7 +291,9 @@ class Client(object):
         Possible constituents: "abstract", "biblio" and/or "full-cycle".
         """
         self.validate.cql(cql)
-        self.validate.search_range(range_begin, range_end)
+        range_begin, range_end = self.validate.search_range(
+            range_begin, range_end
+        )
         constituents = self.validate.published_data_search_constituents(
             constituents
         )
@@ -350,7 +352,9 @@ class Client(object):
 
         """
         self.validate.cql(cql)
-        self.validate.search_range(range_begin, range_end)
+        range_begin, range_end = self.validate.search_range(
+            range_begin, range_end
+        )
 
         range = dict(key="Range", begin=range_begin, end=range_end)
         return self._search_request(
