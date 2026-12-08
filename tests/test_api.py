@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pytest import raises
+from pytest import raises, warns
 
 from epo_ops.api import Client
 from epo_ops.exceptions import InvalidNumberConversion
@@ -47,6 +47,19 @@ def test_family_biblio(all_clients):
 
 def test_family_legal(all_clients):
     assert_family_legal_success(all_clients)
+
+
+def test_family_warns_when_endpoint_is_provided(recording_client):
+    client, calls = recording_client
+
+    with warns(DeprecationWarning, match="endpoint"):
+        client.family(
+            "publication",
+            Docdb("1000000", "EP", "A1"),
+            endpoint="legal",
+        )
+
+    assert "/family/publication/docdb/" in calls[0][0]
 
 
 def test_image(all_clients):
