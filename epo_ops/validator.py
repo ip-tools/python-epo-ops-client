@@ -2,6 +2,8 @@
 
 """Request argument validation for the OPS client."""
 
+import operator
+
 from . import exceptions
 from .models import Docdb, Epodoc, Original
 
@@ -13,6 +15,7 @@ PUBLISHED_DATA_ENDPOINTS = (
     "claims",
     "description",
     "equivalents",
+    "full-cycle",
     "fulltext",
     "images",
 )
@@ -56,7 +59,9 @@ class Validator(object):
         for model in (Original, Docdb, Epodoc):
             if isinstance(document, model):
                 return model.__name__.lower()
-        return document.__class__.__name__.lower()
+        raise exceptions.InvalidInput(
+            "Unsupported document type: {0}".format(type(document).__name__)
+        )
 
     @staticmethod
     def format_allowed(values):
@@ -70,6 +75,22 @@ class Validator(object):
         if len(names) == 1:
             return names[0]
         return "{0} or {1}".format(", ".join(names[:-1]), names[-1])
+
+    @staticmethod
+    def is_int(value):
+        """Return whether a value can be used as an integer index."""
+        if isinstance(value, bool):
+            return False
+        try:
+            operator.index(value)
+        except TypeError:
+            return False
+        return True
+
+    @staticmethod
+    def non_empty_str(value):
+        """Return whether a value is a non-empty string."""
+        return isinstance(value, str) and bool(value.strip())
 
     def reference_type(self, reference_type):
         """Validate an OPS reference type."""
@@ -96,6 +117,14 @@ class Validator(object):
 
         for item in documents:
             self.single_document_input(item, allowed_types, service)
+
+        formats = {self.input_format_name(item) for item in documents}
+        if len(formats) > 1:
+            raise exceptions.InvalidInput(
+                "bulk input must use a single format; got {0}".format(
+                    self.format_allowed(sorted(formats))
+                )
+            )
 
     def single_document_input(self, document, allowed_types, service):
         """Validate a single document model for a service."""
@@ -157,7 +186,7 @@ class Validator(object):
                     constituents
                 )
             )
-        if not isinstance(constituents, (list, tuple, set)):
+        if not isinstance(constituents, (list, tuple)):
             raise exceptions.InvalidConstituent(
                 "constituents must be a list of strings; got {0!r}".format(
                     constituents
@@ -178,7 +207,10 @@ class Validator(object):
 
     def invalid_constituent(self, constituent, allowed, service):
         """Raise an informative error for an unsupported constituent."""
-        if constituent in PUBLISHED_DATA_ENDPOINTS:
+        if (
+            service == "published-data"
+            and constituent in PUBLISHED_DATA_ENDPOINTS
+        ):
             raise exceptions.InvalidConstituent(
                 "{0!r} is an endpoint, not a constituent. "
                 "If you are using Client.published_data(), pass it as "
@@ -216,12 +248,6 @@ class Validator(object):
         if endpoint is None:
             return
         if endpoint not in PUBLISHED_DATA_ENDPOINTS:
-            if endpoint in PUBLISHED_DATA_CONSTITUENTS:
-                raise exceptions.InvalidEndpoint(
-                    "{0!r} is a constituent, not an endpoint. "
-                    "If you are using Client.published_data(), pass it "
-                    "using constituents=[{0!r}] instead.".format(endpoint)
-                )
             raise exceptions.InvalidEndpoint(
                 "endpoint must be one of {0}; got {1!r}".format(
                     self.format_allowed(PUBLISHED_DATA_ENDPOINTS),
@@ -249,18 +275,18 @@ class Validator(object):
 
     def image_request(self, path, page):
         """Validate an image path and page number."""
-        if not isinstance(path, str) or not path.strip():
+        if not self.non_empty_str(path):
             raise exceptions.MissingRequiredValue(
                 "path must be a non-empty string"
             )
-        if not isinstance(page, int) or isinstance(page, bool) or page < 1:
+        if not self.is_int(page) or page < 1:
             raise exceptions.InvalidRange(
                 "range must be a positive integer; got {0!r}".format(page)
             )
 
     def cql(self, cql):
         """Validate a non-empty CQL query string."""
-        if not isinstance(cql, str) or not cql.strip():
+        if not self.non_empty_str(cql):
             raise exceptions.MissingRequiredValue(
                 "cql must be a non-empty string"
             )
@@ -271,7 +297,7 @@ class Validator(object):
             ("range_begin", range_begin),
             ("range_end", range_end),
         ):
-            if not isinstance(value, int) or isinstance(value, bool):
+            if not self.is_int(value):
                 raise exceptions.InvalidRange(
                     "{0} must be an integer; got {1!r}".format(name, value)
                 )
@@ -301,7 +327,7 @@ class Validator(object):
             )
 
     def number_conversion(self, document, output_format):
-        """Validate a number-service conversion and return the input format."""
+        """Validate a number-service conversion."""
         self.number_input(document)
         self.number_output_format(output_format)
         input_format = self.input_format_name(document)
@@ -311,4 +337,7 @@ class Validator(object):
                     input_format, output_format
                 )
             )
-        return input_format
+
+
+# Shared, stateless validator instance used by Client.
+VALIDATOR = Validator()

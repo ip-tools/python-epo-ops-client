@@ -11,6 +11,10 @@
   and endpoint names such as `description` are rejected as constituents
   with a hint to use the `endpoint` argument instead (see
   [discussion #56](https://github.com/ip-tools/python-epo-ops-client/discussions/56)).
+- `register()` now rejects `Docdb` input, and bulk `published_data()` input
+  must use a single document format, matching the OPS service contracts.
+- Search ranges and image page numbers now require integer types; numeric
+  strings are rejected.
 
 ## 4.3.0 (2026-12-09)
 

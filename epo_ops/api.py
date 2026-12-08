@@ -11,7 +11,7 @@ from requests.exceptions import HTTPError
 from . import exceptions
 from .middlewares import Throttler
 from .models import AccessToken, Docdb, Epodoc, Original, Request
-from .validator import Validator
+from .validator import VALIDATOR
 
 log = logging.getLogger(__name__)
 
@@ -45,12 +45,16 @@ class Client(object):
         if middlewares is None:
             self.middlewares = [Throttler()]
         self.request = Request(self.middlewares, timeout)
-        self.validate = Validator()
         self.key = key
         self.secret = secret
         self.timeout = timeout
         self.raise_for_status = raise_for_status
         self._access_token = None
+
+    @property
+    def validate(self):
+        """Return the shared request validator."""
+        return VALIDATOR
 
     def family(
         self,
@@ -241,8 +245,9 @@ class Client(object):
         Args:
             reference_type (str): Any of "publication", "application", or "priority".
             input (Epodoc or Docdb): The document number as a Epodoc or Docdb data object.
-            endpoint (str, optional): "biblio", "equivalents", "abstract", "claims", "description",
-                                      "fulltext", "images". Defaults to "biblio".
+            endpoint (str, optional): "biblio", "equivalents", "full-cycle", "abstract",
+                                      "claims", "description", "fulltext", "images".
+                                      Defaults to "biblio".
             constituents (list[str], optional): List of "biblio", "abstract", "images", "full-cycle".
 
         Returns:
@@ -252,7 +257,7 @@ class Client(object):
         1) input cannot be a models.Original
         2) only the endpoint "biblio" or "equivalents" use the constituents parameter.
            Use the `endpoint` argument to retrieve "abstract", "claims", "description",
-           "fulltext", or "images" data.
+           "full-cycle", "fulltext", or "images" data.
         3) the images and fulltext retrieval require a two-step process: inquiry, then retrieval, e.g.
            - client.published_data(..., endpoint='images',...) to retrieve the image path, then
            - client.image(path=...)

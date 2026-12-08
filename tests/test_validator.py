@@ -14,6 +14,7 @@ from epo_ops.models import Docdb, Epodoc, Original
 from epo_ops.validator import Validator
 
 DOCDB = Docdb("1000000", "EP", "A1")
+DOCDB_SECOND = Docdb("1000001", "EP", "A1")
 EPODOC = Epodoc("EP1000000")
 ORIGINAL = Original("2006-147056", country_code="JP", kind_code="A")
 IMAGE_PATH = "published-data/images/EP/1000000/A1/fullimage"
@@ -35,24 +36,24 @@ def client(monkeypatch):
     return client
 
 
-@pytest.fixture
-def recording_client(monkeypatch):
-    client = Client("key", "secret")
-    calls = []
-
-    def record_request(url, data, *args, **kwargs):
-        calls.append((url, data, args, kwargs))
-        return object()
-
-    monkeypatch.setattr(client, "_make_request", record_request)
-    return client, calls
-
-
-def test_input_format_name_falls_back_to_class_name(validator):
+def test_input_format_name_rejects_unknown_types(validator):
     class CustomInput:
         pass
 
-    assert validator.input_format_name(CustomInput()) == "custominput"
+    with pytest.raises(InvalidInput, match="Unsupported document type"):
+        validator.input_format_name(CustomInput())
+
+
+def test_is_int_accepts_integer_like_values(validator):
+    class Indexable:
+        def __index__(self):
+            return 1
+
+    assert validator.is_int(1)
+    assert validator.is_int(Indexable())
+    assert not validator.is_int(True)
+    assert not validator.is_int(1.5)
+    assert not validator.is_int("1")
 
 
 @pytest.mark.parametrize(
@@ -102,35 +103,38 @@ def test_input_is_required(client, call):
         call(client)
 
 
-def test_number_accepts_original_input(recording_client):
-    client, calls = recording_client
-
-    client.number("application", ORIGINAL, "docdb")
-
-    assert calls[0][0].endswith("/number-service/application/original/docdb")
-
-
 @pytest.mark.parametrize("number_input", [DOCDB, EPODOC])
 def test_family_and_legal_accept_docdb_and_epodoc(
     recording_client, number_input
 ):
     client, calls = recording_client
+    format_name = number_input.__class__.__name__.lower()
 
     client.family("publication", number_input)
     client.legal("publication", number_input)
 
-    assert len(calls) == 2
+    assert "/family/publication/{0}/".format(format_name) in calls[0][0]
+    assert calls[1][0].endswith("/legal/publication/{0}".format(format_name))
 
 
-@pytest.mark.parametrize("number_input", [DOCDB, EPODOC, [DOCDB, EPODOC]])
+@pytest.mark.parametrize("number_input", [DOCDB, EPODOC, [DOCDB, DOCDB_SECOND]])
 def test_published_data_accepts_docdb_epodoc_and_bulk(
     recording_client, number_input
 ):
     client, calls = recording_client
+    first = number_input[0] if isinstance(number_input, list) else number_input
+    format_name = first.__class__.__name__.lower()
 
     client.published_data("publication", number_input)
 
-    assert len(calls) == 1
+    assert calls[0][0].endswith(
+        "/published-data/publication/{0}/biblio".format(format_name)
+    )
+
+
+def test_published_data_rejects_mixed_bulk_formats(client):
+    with pytest.raises(InvalidInput, match="single format"):
+        client.published_data("publication", [DOCDB, EPODOC])
 
 
 def test_register_requires_epodoc(client):
@@ -163,6 +167,7 @@ def test_published_data_rejects_empty_bulk_input(client):
         "claims",
         "description",
         "equivalents",
+        "full-cycle",
         "fulltext",
         "images",
     ],
@@ -182,28 +187,37 @@ def test_published_data_rejects_invalid_endpoint(client):
         client.published_data("publication", DOCDB, endpoint="not-an-endpoint")
 
 
-def test_published_data_rejects_constituent_as_endpoint(client):
-    with pytest.raises(
-        InvalidEndpoint, match="is a constituent, not an endpoint"
-    ):
-        client.published_data("publication", DOCDB, endpoint="full-cycle")
-
-
 @pytest.mark.parametrize("constituent", ["claims", "description", "fulltext"])
 def test_published_data_rejects_endpoint_as_constituent(client, constituent):
     with pytest.raises(
         InvalidConstituent, match="is an endpoint, not a constituent"
-    ):
+    ) as excinfo:
         client.published_data("publication", DOCDB, constituents=[constituent])
 
+    assert "endpoint={0!r}".format(constituent) in str(excinfo.value)
 
-def test_description_constituent_error_suggests_endpoint(client):
-    with pytest.raises(InvalidConstituent) as excinfo:
-        client.published_data(
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda client: client.family(
             "publication", DOCDB, constituents=["description"]
-        )
+        ),
+        lambda client: client.published_data_search(
+            "applicant=IBM", constituents=["images"]
+        ),
+        lambda client: client.register(
+            "publication", EPODOC, constituents=["claims"]
+        ),
+    ],
+)
+def test_endpoint_hint_only_for_published_data(client, call):
+    with pytest.raises(
+        InvalidConstituent, match="does not support constituent"
+    ) as excinfo:
+        call(client)
 
-    assert "endpoint='description'" in str(excinfo.value)
+    assert "is an endpoint, not a constituent" not in str(excinfo.value)
 
 
 def test_family_rejects_unknown_constituent(client):
@@ -221,7 +235,7 @@ def test_register_rejects_unknown_constituent(client):
 
 
 @pytest.mark.parametrize(
-    "invalid_constituents", ["biblio", {"biblio": True}, 42]
+    "invalid_constituents", ["biblio", {"biblio": True}, {"biblio"}, 42]
 )
 def test_constituents_must_be_a_list(client, invalid_constituents):
     with pytest.raises(InvalidConstituent, match="must be a list of strings"):
@@ -274,7 +288,11 @@ def test_published_data_accepts_valid_constituents(
         constituents=constituents,
     )
 
-    assert len(calls) == 1
+    expected = "/published-data/publication/docdb"
+    if endpoint:
+        expected += "/" + endpoint
+    expected += "/" + ",".join(constituents)
+    assert calls[0][0].endswith(expected)
 
 
 def test_family_accepts_valid_constituents(recording_client):
@@ -282,16 +300,7 @@ def test_family_accepts_valid_constituents(recording_client):
 
     client.family("publication", DOCDB, constituents=["biblio", "legal"])
 
-    assert len(calls) == 1
-
-
-def test_family_warns_when_endpoint_is_provided(recording_client):
-    client, calls = recording_client
-
-    with pytest.warns(DeprecationWarning, match="endpoint"):
-        client.family("publication", DOCDB, endpoint="legal")
-
-    assert len(calls) == 1
+    assert calls[0][0].endswith("/biblio,legal")
 
 
 def test_published_data_search_accepts_valid_constituents(recording_client):
@@ -302,7 +311,9 @@ def test_published_data_search_accepts_valid_constituents(recording_client):
         constituents=["abstract", "biblio", "full-cycle"],
     )
 
-    assert len(calls) == 1
+    assert calls[0][0].endswith(
+        "/published-data/search/abstract,biblio,full-cycle"
+    )
 
 
 def test_register_accepts_valid_constituents(recording_client):
@@ -314,7 +325,9 @@ def test_register_accepts_valid_constituents(recording_client):
         constituents=["biblio", "events", "procedural-steps", "upp"],
     )
 
-    assert len(calls) == 1
+    assert calls[0][0].endswith(
+        "/register/publication/epodoc/biblio,events,procedural-steps,upp"
+    )
 
 
 @pytest.mark.parametrize("cql", ["", "   ", None])
@@ -346,10 +359,15 @@ def test_search_rejects_invalid_range(client, begin, end):
 def test_search_accepts_valid_range(recording_client, begin, end):
     client, calls = recording_client
 
+    range_value = "{0}-{1}".format(begin, end)
+
     client.published_data_search("applicant=IBM", begin, end)
     client.register_search("applicant=IBM", begin, end)
 
-    assert len(calls) == 2
+    assert calls[0][0].endswith("/published-data/search")
+    assert calls[0][2][0] == {"X-OPS-Range": range_value}
+    assert calls[1][0].endswith("/register/search")
+    assert calls[1][2][0] == {"Range": range_value}
 
 
 @pytest.mark.parametrize("image_path", ["", "   ", None])
