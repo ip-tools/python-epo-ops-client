@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import logging
+from collections.abc import Iterable
 from datetime import datetime, timedelta
 
 import requests
@@ -37,23 +38,26 @@ class Original(BaseInput):
 
 
 class Docdb(BaseInput):
-    def __init__(
-        self,
-        number=None,
-        country_code=None,
-        kind_code=None,
-        date=None,
-        data_points=None,
-    ):
-        if data_points is not None:
-            if number is not None:
+    def __init__(self, number, country_code=None, kind_code=None, date=None):
+        self.number = None
+        self.country_code = None
+        self.kind_code = None
+        self.date = None
+        self.data_points = None
+
+        if isinstance(number, Iterable) and not isinstance(
+            number, (str, bytes)
+        ):
+            if any(
+                value is not None for value in (country_code, kind_code, date)
+            ):
                 raise TypeError(
-                    "Provide either number or data_points, not both"
+                    "country_code, kind_code, and date are not supported "
+                    "when passing multiple documents"
                 )
-            number = data_points
-        if isinstance(number, (list, tuple)):
             self.data_points = self._prepare_data_points(number)
             return
+
         if not all([number, country_code, kind_code]):
             raise MissingRequiredValue(
                 "number, country_code, and kind_code must be present"
@@ -62,26 +66,38 @@ class Docdb(BaseInput):
 
     @staticmethod
     def _prepare_data_points(data_points):
+        data_points = list(data_points)
         if not data_points:
-            raise MissingRequiredValue(
-                "number, country_code, and kind_code must be present"
-            )
+            raise MissingRequiredValue("at least one document is required")
 
         prepared = []
-        for data_point in data_points:
+        for index, data_point in enumerate(data_points):
             if isinstance(data_point, Docdb):
+                if data_point.data_points is not None:
+                    raise TypeError(
+                        "Data point {0} is already a multiple-document "
+                        "Docdb".format(index)
+                    )
                 prepared.append(data_point)
             elif isinstance(data_point, (list, tuple)):
+                if len(data_point) not in (3, 4):
+                    raise TypeError(
+                        "Data point {0} must contain 3 or 4 values; got "
+                        "{1}".format(index, len(data_point))
+                    )
                 prepared.append(Docdb(*data_point))
             else:
                 raise TypeError(
-                    "Data points must be Docdb instances or sequences of "
-                    "number, country_code, kind_code, and optional date"
+                    "Data point {0} must be a Docdb instance or a "
+                    "tuple/list of number, country_code, kind_code, and "
+                    "optional date; got {1}".format(
+                        index, type(data_point).__name__
+                    )
                 )
         return prepared
 
     def as_api_input(self):
-        if hasattr(self, "data_points"):
+        if self.data_points is not None:
             return "\n".join(
                 data_point.as_api_input() for data_point in self.data_points
             )
