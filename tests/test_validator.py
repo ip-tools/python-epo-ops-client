@@ -15,6 +15,7 @@ from epo_ops.validator import Validator
 
 DOCDB = Docdb("1000000", "EP", "A1")
 DOCDB_SECOND = Docdb("1000001", "EP", "A1")
+DOCDB_MULTIPLE = Docdb([("1000000", "EP", "A1"), ("1000001", "EP", "A1")])
 EPODOC = Epodoc("EP1000000")
 ORIGINAL = Original("2006-147056", country_code="JP", kind_code="A")
 IMAGE_PATH = "published-data/images/EP/1000000/A1/fullimage"
@@ -141,6 +142,30 @@ def test_published_data_accepts_docdb_epodoc_and_bulk(
 def test_published_data_rejects_mixed_bulk_formats(client):
     with pytest.raises(InvalidInput, match="single format"):
         client.published_data("publication", [DOCDB, EPODOC])
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda client: client.family("publication", DOCDB_MULTIPLE),
+        lambda client: client.legal("publication", DOCDB_MULTIPLE),
+        lambda client: client.number("publication", DOCDB_MULTIPLE, "epodoc"),
+    ],
+)
+def test_single_document_services_reject_multiple_document_docdb(client, call):
+    with pytest.raises(
+        InvalidInput, match="accepts a single document; got a Docdb with 2"
+    ):
+        call(client)
+
+
+def test_published_data_accepts_multiple_document_docdb(recording_client):
+    client, calls = recording_client
+
+    client.published_data("publication", DOCDB_MULTIPLE)
+
+    assert calls[0][0].endswith("/published-data/publication/docdb/biblio")
+    assert calls[0][1] == "(EP).(1000000).(A1)\n(EP).(1000001).(A1)"
 
 
 def test_register_requires_epodoc(client):

@@ -87,6 +87,11 @@ class Validator(object):
             return None
 
     @staticmethod
+    def is_multiple_document_input(document):
+        """Return whether a document is a multiple-document Docdb."""
+        return isinstance(document, Docdb) and document.data_points is not None
+
+    @staticmethod
     def non_empty_str(value):
         """Return whether a value is a non-empty string."""
         return isinstance(value, str) and bool(value.strip())
@@ -116,6 +121,13 @@ class Validator(object):
 
         for item in documents:
             self.single_document_input(item, allowed_types, service)
+            if not allow_bulk and self.is_multiple_document_input(item):
+                raise exceptions.InvalidInput(
+                    "The {0} service accepts a single document; got a "
+                    "Docdb with {1} documents.".format(
+                        service, len(item.data_points)
+                    )
+                )
 
         formats = {self.input_format_name(item) for item in documents}
         if len(formats) > 1:
