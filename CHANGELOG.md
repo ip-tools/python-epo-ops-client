@@ -2,6 +2,8 @@
 
 ## In progress
 
+## 4.3.0 (2026-12-09)
+
 - Added support for multiple documents to the `Docdb` model. See
   [#29](https://github.com/ip-tools/python-epo-ops-client/issues/29) for more
   info.
