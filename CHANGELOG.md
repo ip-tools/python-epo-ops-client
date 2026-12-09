@@ -6,7 +6,7 @@
 
 - Added support for multiple documents to the `Docdb` model. See
   [#29](https://github.com/ip-tools/python-epo-ops-client/issues/29) for more
-  info.
+  info. Thanks, @sv9388.
 
 ## 4.2.4 (2026-12-07)
 
