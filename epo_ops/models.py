@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 import requests
 
-from .exceptions import MissingRequiredValue
+from .exceptions import InvalidDate, MissingRequiredValue
 from .utils import quote, validate_date
 
 log = logging.getLogger(__name__)
@@ -70,31 +70,38 @@ class Docdb(BaseInput):
         if not data_points:
             raise MissingRequiredValue("at least one document is required")
 
-        prepared = []
-        for index, data_point in enumerate(data_points):
-            if isinstance(data_point, Docdb):
-                if data_point.data_points is not None:
-                    raise TypeError(
-                        "Data point {0} is already a multiple-document "
-                        "Docdb".format(index)
-                    )
-                prepared.append(data_point)
-            elif isinstance(data_point, (list, tuple)):
-                if len(data_point) not in (3, 4):
-                    raise TypeError(
-                        "Data point {0} must contain 3 or 4 values; got "
-                        "{1}".format(index, len(data_point))
-                    )
-                prepared.append(Docdb(*data_point))
-            else:
+        return [
+            Docdb._prepare_data_point(index, data_point)
+            for index, data_point in enumerate(data_points)
+        ]
+
+    @staticmethod
+    def _prepare_data_point(index, data_point):
+        if isinstance(data_point, Docdb):
+            if data_point.data_points is not None:
                 raise TypeError(
-                    "Data point {0} must be a Docdb instance or a "
-                    "tuple/list of number, country_code, kind_code, and "
-                    "optional date; got {1}".format(
-                        index, type(data_point).__name__
-                    )
+                    "Data point {0} is already a multiple-document "
+                    "Docdb".format(index)
                 )
-        return prepared
+            return data_point
+        if not isinstance(data_point, (list, tuple)):
+            raise TypeError(
+                "Data point {0} must be a Docdb instance or a "
+                "tuple/list of number, country_code, kind_code, and "
+                "optional date; got {1}".format(
+                    index, type(data_point).__name__
+                )
+            )
+        if len(data_point) not in (3, 4):
+            raise TypeError(
+                "Data point {0} must contain 3 or 4 values; got {1}".format(
+                    index, len(data_point)
+                )
+            )
+        try:
+            return Docdb(*data_point)
+        except (MissingRequiredValue, InvalidDate) as exc:
+            raise type(exc)("Data point {0}: {1}".format(index, exc)) from exc
 
     def as_api_input(self):
         if self.data_points is not None:

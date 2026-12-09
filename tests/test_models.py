@@ -191,6 +191,30 @@ def test_docdb_multiple_invalid_data_point_length(data_point):
         Docdb([data_point])
 
 
+@pytest.mark.parametrize(
+    "data_point, exception, message",
+    [
+        pytest.param(
+            ("", "EP", "A1"),
+            MissingRequiredValue,
+            "Data point 1: number, country_code, and kind_code must be present",
+            id="missing-value",
+        ),
+        pytest.param(
+            ("1000001", "EP", "A1", "2020"),
+            InvalidDate,
+            "Data point 1: 2020 is not a valid YYYYMMDD date",
+            id="invalid-date",
+        ),
+    ],
+)
+def test_docdb_multiple_field_errors_name_data_point(
+    data_point, exception, message
+):
+    with raises(exception, match=message):
+        Docdb([("1000000", "EP", "A1"), data_point])
+
+
 def test_docdb_multiple_rejects_nested_multiple_docdb():
     nested = Docdb([("1000000", "EP", "A1")])
     with raises(
