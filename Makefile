@@ -66,5 +66,5 @@ release-test: clean # Package and upload a release to testpypi
 	open https://test.pypi.org/project/python-epo-ops-client/
 
 sdist: clean
-	python setup.py sdist
+	python -m build --sdist
 	ls -l dist

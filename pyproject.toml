@@ -1,9 +1,86 @@
 [build-system]
 build-backend = "setuptools.build_meta"
 requires = [
-  "setuptools>=42", # At least v42 of setuptools required!
+  # At least v61 required for source installs.
+  "setuptools>=42; python_version<'3.7'",
+  "setuptools>=61; python_version>='3.7'",
   "versioningit",
 ]
+
+[project]
+name = "python-epo-ops-client"
+description = "Python client for EPO OPS, the European Patent Office's Open Patent Services API."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [
+  { name = "George Song", email = "george@monozuku.com" },
+]
+maintainers = [
+  { name = "Andreas Motl", email = "andreas.motl@ip-tools.org" },
+]
+keywords = [
+  "ops",
+  "epo",
+  "epo-ops",
+  "patent-data",
+  "patent-office",
+  "patent-data-api",
+  "european patent office",
+  "open patent services",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Natural Language :: English",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3.6",
+  "Programming Language :: Python :: 3.7",
+  "Programming Language :: Python :: 3.8",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Software Development :: Libraries",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dynamic = [ "version" ]
+dependencies = [
+  "dogpile.cache<1.6",
+  "importlib-metadata; python_version<'3.8'",
+  "python-dateutil<5",
+  "requests>=2.27,<3",
+  "six<2",
+]
+
+[project.optional-dependencies]
+develop = [
+  "build",
+  "pyproject-fmt<3",
+  "ruff==0.17.*; python_version >= '3.7'",
+  "twine<8",
+  "wheel<1",
+]
+test = [
+  "pytest<10",
+  "pytest-cache<2",
+  "pytest-cov<7.2",
+  "python-dotenv<1.3",
+  "responses<0.27",
+]
+
+[project.urls]
+Homepage = "https://github.com/ip-tools/python-epo-ops-client"
+Download = "https://pypi.org/project/python-epo-ops-client/#files"
+
+[tool.setuptools]
+include-package-data = true
+zip-safe = false
+
+[tool.setuptools.packages.find]
+include = [ "epo_ops*" ]
 
 [tool.ruff]
 line-length = 80
