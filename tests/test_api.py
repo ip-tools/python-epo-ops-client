@@ -5,6 +5,7 @@ from pytest import raises
 from epo_ops.api import Client
 from epo_ops.exceptions import InvalidNumberConversion
 from epo_ops.middlewares.throttle.storages import sqlite
+from epo_ops.models import Docdb
 
 from .helpers.api_helpers import (
     assert_bulk_service_retrival_success,
@@ -70,6 +71,28 @@ def test_published_data_search_with_range(all_clients):
 
 def test_bulk_published_data_retreval(all_clients):
     assert_bulk_service_retrival_success(all_clients)
+
+
+def test_published_data_multiple_documents(monkeypatch):
+    client = Client("key", "secret")
+    requests = []
+
+    def make_request(url, data, **kwargs):
+        requests.append((url, data))
+        return object()
+
+    monkeypatch.setattr(client, "_make_request", make_request)
+    client.published_data(
+        "publication",
+        Docdb([("1000000", "EP", "A1"), ("1000001", "EP", "A1")]),
+    )
+
+    url, data = requests[0]
+    assert url == (
+        "https://ops.epo.org/3.2/rest-services/"
+        "published-data/publication/docdb/biblio"
+    )
+    assert data == "(EP).(1000000).(A1)\n(EP).(1000001).(A1)"
 
 
 def test_register(all_clients):

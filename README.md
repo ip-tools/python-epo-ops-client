@@ -94,8 +94,27 @@ Currently the Client knows how to issue request for the following services:
 | `register(reference_type, input, constituents=['biblio'])`                    | register              | other     |
 | `register_search(cql, range_begin=1, range_end=25)`                           | register/search       | other     |
 
-Bulk operations can be achieved by passing a list of valid models to the
-published_data input field.
+Bulk operations can be achieved with the `published_data` input field. For
+DOCDB identifiers, prefer constructing a `Docdb` model from a list of
+`(number, country_code, kind_code[, date])` tuples:
+
+```python
+response = client.published_data(
+    reference_type="publication",
+    input=epo_ops.models.Docdb(
+        [
+            ("1000000", "EP", "A1"),
+            ("1000001", "EP", "A1"),
+        ]
+    ),
+)
+```
+
+For Epodoc identifiers, pass a plain list of `Epodoc` models to the
+`published_data` input field.
+
+The other document services (`family`, `legal`, `number`, and `register`)
+accept only a single document.
 
 See the [OPS guide][] or use the [Developer's Area][] for more information on
 how to use each service.
