@@ -13,6 +13,8 @@
   [discussion #56](https://github.com/ip-tools/python-epo-ops-client/discussions/56)).
 - `register()` now rejects `Docdb` input, and bulk `published_data()` input
   must use a single document format, matching the OPS service contracts.
+- `family()`, `legal()`, and `number()` reject a multiple-document `Docdb`,
+  because these services accept only one document per request.
 - Search ranges and image page numbers accept integer-compatible types;
   numeric strings are rejected.
 
