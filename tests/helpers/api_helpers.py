@@ -126,7 +126,7 @@ def assert_number_service_success(client):
 
 
 def assert_bulk_service_retrival_success(client):
-    input_list = [Docdb("1000000", "EP", "A1"), Epodoc("US2018265402")]
+    input_list = [Epodoc("EP1000000"), Epodoc("US2018265402")]
     response = client.published_data("publication", input=input_list)
 
     assert response.status_code == requests.codes.ok

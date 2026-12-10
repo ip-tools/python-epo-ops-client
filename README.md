@@ -49,6 +49,7 @@ response = client.published_data(
 `python-epo-ops-client` abstracts away the complexities of accessing EPO OPS:
 
 - Format the requests properly
+- Reject invalid arguments before a request is sent
 - Bubble up quota problems as proper HTTP errors
 - Handle token authentication and renewals automatically
 - Handle throttling properly
@@ -71,6 +72,14 @@ status and renew the token.
 
 Note that the Client does not attempt to interpret the data supplied by OPS, so
 it's your responsibility to parse the XML or JSON payload for your own purpose.
+
+Invalid arguments are rejected before a request is sent. For example, passing
+an `Original` document to a service other than `number()` raises
+`epo_ops.exceptions.InvalidInput`, while passing an endpoint name such as
+`"description"` in `constituents` raises
+`epo_ops.exceptions.InvalidConstituent` with a hint to use the `endpoint`
+argument instead. The accepted endpoints and constituents mirror the OPS v3.2
+documentation; new OPS values require a library update.
 
 The following custom exceptions are raised for cases when OPS quotas are
 exceeded, they are all in the `epo_ops.exceptions` module and are subclasses of
