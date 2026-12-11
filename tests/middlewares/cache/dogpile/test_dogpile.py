@@ -1,8 +1,10 @@
 import pytest
+import responses
 
 import epo_ops
+from epo_ops.api import Client
 from epo_ops.middlewares.cache.dogpile import Dogpile, dogpile
-from epo_ops.models import Request
+from epo_ops.models import Epodoc, Request
 
 
 class Response(object):
@@ -74,3 +76,25 @@ def test_process_request_and_response(module_cache, http_status_codes):
     assert env["from-cache"] is True
     assert env["is-cached"] is False
     assert env["response"]._secret == response._secret
+
+
+@responses.activate
+def test_cached_error_response_is_served_from_cache(module_cache):
+    responses.add(
+        responses.POST,
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        json={"access_token": "foo", "expires_in": 42},
+    )
+    responses.add(
+        responses.POST,
+        "https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/biblio",
+        status=404,
+    )
+    client = Client(
+        "key", "secret", middlewares=[module_cache], raise_for_status=False
+    )
+
+    for _ in range(3):
+        response = client.published_data("publication", Epodoc("EP1000000"))
+        assert response.status_code == 404
+    assert len(responses.calls) == 1 + 1
