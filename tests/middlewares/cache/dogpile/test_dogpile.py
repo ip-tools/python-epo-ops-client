@@ -1,8 +1,12 @@
+from urllib.parse import parse_qs, urlparse
+
 import pytest
+import responses
 
 import epo_ops
+from epo_ops.api import Client
 from epo_ops.middlewares.cache.dogpile import Dogpile, dogpile
-from epo_ops.models import Request
+from epo_ops.models import Epodoc, Request
 
 
 class Response(object):
@@ -74,3 +78,70 @@ def test_process_request_and_response(module_cache, http_status_codes):
     assert env["from-cache"] is True
     assert env["is-cached"] is False
     assert env["response"]._secret == response._secret
+
+
+def test_generate_key_distinguishes_image_requests(module_cache):
+    def key(page, accept):
+        return module_cache.generate_key(
+            "url", "data", headers={"Accept": accept}, params={"Range": page}
+        )
+
+    tiff = "application/tiff"
+    assert key(1, tiff) == prefix(
+        "url|data|headers.Accept=application/tiff|params.Range=1"
+    )
+    assert key(1, tiff) != key(2, tiff)
+    assert key(1, tiff) != key(1, "application/pdf")
+
+
+@responses.activate
+def test_cached_error_response_is_served_from_cache(module_cache):
+    responses.add(
+        responses.POST,
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        json={"access_token": "foo", "expires_in": 42},
+    )
+    responses.add(
+        responses.POST,
+        "https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/biblio",
+        status=404,
+    )
+    client = Client(
+        "key", "secret", middlewares=[module_cache], raise_for_status=False
+    )
+
+    for _ in range(3):
+        response = client.published_data("publication", Epodoc("EP1000000"))
+        assert response.status_code == 404
+    assert len(responses.calls) == 1 + 1
+
+
+@responses.activate
+def test_client_image_pages_and_formats_are_cached_separately(module_cache):
+    responses.add(
+        responses.POST,
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        json={"access_token": "foo", "expires_in": 42},
+    )
+
+    def image(request):
+        page = parse_qs(urlparse(request.url).query)["Range"][0]
+        return 200, {}, "{0} {1}".format(page, request.headers["Accept"])
+
+    responses.add_callback(
+        responses.POST,
+        "https://ops.epo.org/3.2/rest-services/published-data/images",
+        callback=image,
+    )
+    client = Client("key", "secret", middlewares=[module_cache])
+    path = "EP/1000000/A1/fullimage"
+
+    for _ in range(2):
+        assert client.image(path, 1).text == "1 application/tiff"
+        assert client.image(path, 2).text == "2 application/tiff"
+        assert (
+            client.image(path, 1, document_format="application/pdf").text
+            == "1 application/pdf"
+        )
+    # The second round is served from the cache.
+    assert len(responses.calls) == 1 + 3
