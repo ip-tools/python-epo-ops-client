@@ -2,16 +2,6 @@
 
 ## In progress
 
-## 4.4.0 (2026-12-15)
-
-- Fixed the Dogpile cache middleware: the cache key now includes query
-  parameters and the `Accept` header, so different image pages and formats are
-  no longer served from the same cache entry. Cached 4xx responses are served
-  from the cache again, which regressed after
-  [#24](https://github.com/ip-tools/python-epo-ops-client/issues/24). This
-  applies to every code in `http_status_codes`, so do not configure 400 or 403.
-  Thanks, @dbolser.
-
 - Added sanity checks so invalid requests fail with descriptive exceptions
   before being sent to OPS. This covers reference types, input formats,
   endpoints, constituents, search ranges, CQL queries, and image requests.
@@ -26,6 +16,16 @@
   because these services accept only one document per request.
 - Search ranges and image page numbers accept integer-compatible types;
   numeric strings are rejected.
+
+## 4.4.0 (2026-12-15)
+
+- Fixed the Dogpile cache middleware: the cache key now includes query
+  parameters and the `Accept` header, so different image pages and formats are
+  no longer served from the same cache entry. Cached 4xx responses are served
+  from the cache again, which regressed after
+  [#24](https://github.com/ip-tools/python-epo-ops-client/issues/24). This
+  applies to every code in `http_status_codes`, so do not configure 400 or 403.
+  Thanks, @dbolser.
 
 ## 4.3.0 (2026-12-09)
 
