@@ -11,6 +11,7 @@ from requests.exceptions import HTTPError
 from . import exceptions
 from .middlewares import Throttler
 from .models import AccessToken, Docdb, Epodoc, Original, Request
+from .validator import VALIDATOR
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +51,11 @@ class Client(object):
         self.raise_for_status = raise_for_status
         self._access_token = None
 
+    @property
+    def validate(self):
+        """Return the shared request validator."""
+        return VALIDATOR
+
     def family(
         self,
         reference_type: str,
@@ -83,6 +89,10 @@ class Client(object):
             >>> len(response_with_constituents.text)
             160206
         """
+        self.validate.reference_type(reference_type)
+        self.validate.family_input(input)
+        constituents = self.validate.family_constituents(constituents)
+
         if endpoint is not None:
             warnings.warn(
                 "The `endpoint` argument is not used in this context and will be removed.",
@@ -123,7 +133,8 @@ class Client(object):
         Returns:
             requests.Response: a requests.Response object.
         """
-        return self._image_request(path, range, document_format)
+        page = self.validate.image_request(path, range)
+        return self._image_request(path, page, document_format)
 
     def legal(
         self,
@@ -135,7 +146,7 @@ class Client(object):
 
         Args:
             reference_type (str): Any of "publication", "application", or "priority".
-            input (Original, Epodoc, or Docdb): The document number as an Original, Epodoc, or Docdb data object.
+            input (Epodoc or Docdb): The document number as an Epodoc or Docdb data object.
         Returns:
             requests.Response: a requests.Response object.
 
@@ -150,6 +161,8 @@ class Client(object):
             This service provides access to legal status information for patents
             as documented in chapter 3.5 of the OPS v3.2 documentation.˜
         """
+        self.validate.reference_type(reference_type)
+        self.validate.legal_input(input)
 
         return self._service_request(
             dict(
@@ -208,19 +221,8 @@ class Client(object):
             It is especially important to include the date of publication in the input
             whenever possible because number formatting may vary depending on the date.
         """
-        possible_conversions = {
-            "docdb": ["original", "epodoc"],
-            "epodoc": ["original"],
-            "original": ["docdb", "epodoc"],
-        }
-        input_format = input.__class__.__name__.lower()
-
-        if output_format not in possible_conversions[input_format]:
-            raise exceptions.InvalidNumberConversion(
-                "Cannot convert from {0} to {1}".format(
-                    input_format, output_format
-                )
-            )
+        self.validate.reference_type(reference_type)
+        self.validate.number_conversion(input, output_format)
         return self._service_request(
             dict(
                 service=self.__number_path__,
@@ -243,9 +245,10 @@ class Client(object):
         Args:
             reference_type (str): Any of "publication", "application", or "priority".
             input (Epodoc or Docdb): The document number as a Epodoc or Docdb data object.
-            endpoint (str, optional): "biblio", "equivalents", "abstract", "claims", "description",
-                                      "fulltext", "images". Defaults to "biblio".
-            constituents (list[str], optional): List of "biblio", "abstract", "images", "full cycle".
+            endpoint (str, optional): "biblio", "equivalents", "full-cycle", "abstract",
+                                      "claims", "description", "fulltext", "images".
+                                      Defaults to "biblio".
+            constituents (list[str], optional): List of "biblio", "abstract", "images", "full-cycle".
 
         Returns:
             requests.Response: a requests.Response object.
@@ -253,10 +256,19 @@ class Client(object):
         Note:
         1) input cannot be a models.Original
         2) only the endpoint "biblio" or "equivalents" use the constituents parameter.
+           Use the `endpoint` argument to retrieve "abstract", "claims", "description",
+           "full-cycle", "fulltext", or "images" data.
         3) the images and fulltext retrieval require a two-step process: inquiry, then retrieval, e.g.
            - client.published_data(..., endpoint='images',...) to retrieve the image path, then
            - client.image(path=...)
         """
+        self.validate.reference_type(reference_type)
+        self.validate.published_data_input(input)
+        self.validate.published_data_endpoint(endpoint)
+        constituents = self.validate.published_data_constituents(
+            endpoint, constituents
+        )
+
         return self._service_request(
             dict(
                 service=self.__published_data_path__,
@@ -278,6 +290,14 @@ class Client(object):
         Performs a bibliographic search ussing common query language (CQL) to retrieve the data.
         Possible constituents: "abstract", "biblio" and/or "full-cycle".
         """
+        self.validate.cql(cql)
+        range_begin, range_end = self.validate.search_range(
+            range_begin, range_end
+        )
+        constituents = self.validate.published_data_search_constituents(
+            constituents
+        )
+
         range = dict(key="X-OPS-Range", begin=range_begin, end=range_end)
         return self._search_request(
             dict(
@@ -306,7 +326,9 @@ class Client(object):
         2) the default behaviour of the register retrieval is biblio, so you don't have to add the
            biblio constituent if you want to retrieve only bibliographic data.
         """
-        # TODO: input can only be Epodoc, not Docdb
+        self.validate.reference_type(reference_type)
+        self.validate.register_input(input)
+        constituents = self.validate.register_constituents(constituents)
         constituents = constituents or ["biblio"]
         return self._service_request(
             dict(
@@ -329,6 +351,11 @@ class Client(object):
             >>> print(response.text)
 
         """
+        self.validate.cql(cql)
+        range_begin, range_end = self.validate.search_range(
+            range_begin, range_end
+        )
+
         range = dict(key="Range", begin=range_begin, end=range_end)
         return self._search_request(
             {"service": self.__register_search_path__}, cql, range
@@ -414,7 +441,9 @@ class Client(object):
     # }
     def _make_request_url(self, info):
         _input = info.get("input", None)
-        input_format = _input.__class__.__name__.lower() if _input else None
+        input_format = (
+            self.validate.input_format_name(_input) if _input else None
+        )
         constituents = info.get("constituents") or []
 
         parts_pre = [
