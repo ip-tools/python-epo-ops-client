@@ -170,11 +170,13 @@ Dogpile takes three optional instantiation parameters:
   backend the cache
 - `kwargs_handlers`: A list of keyword argument handlers, which it will use to
   process the kwargs passed to the request object in order to extract elements
-  for generating the cache key. Currently one handler is implemented (and
-  instantiated by default) to make sure that the range request header is part of
-  the cache key.
+  for generating the cache key. By default, the range request headers, the
+  `Accept` header, and the query parameters (e.g. the page number of an image
+  request) are part of the cache key.
 - `http_status_codes`: A list of HTTP status codes that you would like to have
-  cached. By default 200, 404, 405, and 413 responses are cached.
+  cached. By default 200, 404, 405, and 413 responses are cached. Do not add
+  400 or 403: the client would keep serving a cached expired-token error or
+  quota error until the entry expires.
 
 **Note**: dogpile.cache is not installed by default, if you want to use it, `pip install dogpile.cache` in your project.
 

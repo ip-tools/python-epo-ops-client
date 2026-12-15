@@ -163,10 +163,12 @@ class Request(object):
                 self.env, url, data, **kwargs
             )
 
-        # Either get response from cache environment or request from upstream
-        # bool(<Response [200]>) is True
-        # bool(<Response [404]>) is False
-        response = self.env["response"] or callback(url, data, **kwargs)
+        # Either get response from cache environment or request from upstream.
+        # Compare against None: bool(<Response [404]>) is False, so `or`
+        # would discard cached 4xx responses (see GH-24).
+        response = self.env["response"]
+        if response is None:
+            response = callback(url, data, **kwargs)
 
         for mw in reversed(self.middlewares):
             response = mw.process_response(self.env, response)

@@ -11,7 +11,11 @@ from dogpile.cache.api import NO_VALUE
 
 from .... import __version__
 from ...middleware import Middleware
-from .helpers import kwarg_range_header_handler
+from .helpers import (
+    kwarg_accept_header_handler,
+    kwarg_params_handler,
+    kwarg_range_header_handler,
+)
 
 log = logging.getLogger(__name__)
 
@@ -37,7 +41,11 @@ class Dogpile(Middleware):
         self.region = region
 
         if not kwargs_handlers:
-            kwargs_handlers = [kwarg_range_header_handler]
+            kwargs_handlers = [
+                kwarg_range_header_handler,
+                kwarg_accept_header_handler,
+                kwarg_params_handler,
+            ]
         self.kwargs_handlers = kwargs_handlers
 
         if not http_status_codes:
