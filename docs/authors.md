@@ -14,9 +14,9 @@ thank you so much. The list is alphabetically sorted.
 ## Contributors
 
 - [Alejandro Marti](https://github.com/MartiONE)
-- [Alexander Meinhardt Scheurer](https://github.com/BeneCollyridam)
-- [Daniel Blasco](https://github.com/dablak)
+- [Alexander Meinhardt Scheurer-Volkmann](https://github.com/BeneCollyridam)
 - [Dan Bolser](https://github.com/CholoTook)
+- [Daniel Blasco](https://github.com/dablak)
 - [fe60](https://github.com/fe60)
 - [Felipe Eltermann](https://github.com/eltermann)
 - [Geoffrey Cline](https://github.com/geoffcline)
