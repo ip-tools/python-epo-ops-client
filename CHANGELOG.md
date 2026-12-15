@@ -2,6 +2,8 @@
 
 ## In progress
 
+## 4.4.0 (2026-12-15)
+
 - Fixed the Dogpile cache middleware: the cache key now includes query
   parameters and the `Accept` header, so different image pages and formats are
   no longer served from the same cache entry. Cached 4xx responses are served
