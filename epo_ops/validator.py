@@ -8,7 +8,7 @@ from . import exceptions
 from .models import Docdb, Epodoc, Original
 
 REFERENCE_TYPES = ("publication", "application", "priority")
-INPUT_FORMATS = ("original", "docdb", "epodoc")
+PUBLISHED_DATA_SERVICE = "published-data"
 PUBLISHED_DATA_ENDPOINTS = (
     "abstract",
     "biblio",
@@ -19,9 +19,14 @@ PUBLISHED_DATA_ENDPOINTS = (
     "fulltext",
     "images",
 )
+# Published-data endpoints that accept constituents.
+CONSTITUENT_ENDPOINTS = ("biblio", "equivalents")
 FAMILY_INPUT_TYPES = (Docdb, Epodoc)
 LEGAL_INPUT_TYPES = (Docdb, Epodoc)
 NUMBER_INPUT_TYPES = (Original, Docdb, Epodoc)
+# The number service accepts every document model, so its input types
+# are the full list of OPS input formats.
+INPUT_FORMATS = tuple(model.__name__.lower() for model in NUMBER_INPUT_TYPES)
 PUBLISHED_DATA_INPUT_TYPES = (Docdb, Epodoc)
 REGISTER_INPUT_TYPES = (Epodoc,)
 FAMILY_CONSTITUENTS = ("biblio", "legal")
@@ -56,10 +61,12 @@ class Validator(object):
     @staticmethod
     def input_format_name(document):
         """Return the OPS input format name for a document model."""
-        for model in (Original, Docdb, Epodoc):
+        for model in NUMBER_INPUT_TYPES:
             if isinstance(document, model):
                 return model.__name__.lower()
-        raise exceptions.InvalidInput(
+        # Unreachable through Client: single_document_input rejects other
+        # types first.
+        raise exceptions.InvalidInput(  # pragma: no cover
             "Unsupported document type: {0}".format(type(document).__name__)
         )
 
@@ -178,7 +185,7 @@ class Validator(object):
         self.document_input(
             document,
             PUBLISHED_DATA_INPUT_TYPES,
-            "published-data",
+            PUBLISHED_DATA_SERVICE,
             allow_bulk=True,
         )
 
@@ -219,7 +226,7 @@ class Validator(object):
     def invalid_constituent(self, constituent, allowed, service):
         """Raise an informative error for an unsupported constituent."""
         if (
-            service == "published-data"
+            service == PUBLISHED_DATA_SERVICE
             and constituent in PUBLISHED_DATA_ENDPOINTS
         ):
             raise exceptions.InvalidConstituent(
@@ -272,13 +279,15 @@ class Validator(object):
         constituents = self.constituents(
             constituents,
             PUBLISHED_DATA_CONSTITUENTS,
-            "published-data",
+            PUBLISHED_DATA_SERVICE,
         )
-        if constituents and endpoint not in ("biblio", "equivalents"):
+        if constituents and endpoint not in CONSTITUENT_ENDPOINTS:
             raise exceptions.InvalidConstituent(
-                "constituents are only supported for the 'biblio' and "
-                "'equivalents' endpoints; endpoint {0!r} does not accept "
-                "constituents.".format(endpoint)
+                "constituents are only supported for the {0} endpoints; "
+                "endpoint {1!r} does not accept constituents.".format(
+                    " and ".join(repr(name) for name in CONSTITUENT_ENDPOINTS),
+                    endpoint,
+                )
             )
         return constituents
 
