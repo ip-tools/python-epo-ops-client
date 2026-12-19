@@ -48,6 +48,8 @@ REGISTER_CONSTITUENTS = (
     "upp",
 )
 MAX_RANGE_SIZE = 100
+# OPS limits bulk retrieval through published-data to 100 documents.
+MAX_BULK_SIZE = 100
 NUMBER_CONVERSIONS = {
     "docdb": ("original", "epodoc"),
     "epodoc": ("original",),
@@ -135,6 +137,20 @@ class Validator(object):
                         service, len(item.data_points)
                     )
                 )
+
+        # A multiple-document Docdb counts once per document it holds.
+        size = sum(
+            len(item.data_points)
+            if self.is_multiple_document_input(item)
+            else 1
+            for item in documents
+        )
+        if size > MAX_BULK_SIZE:
+            raise exceptions.InvalidInput(
+                "bulk input must contain at most {0} documents; got {1}".format(
+                    MAX_BULK_SIZE, size
+                )
+            )
 
         formats = {self.input_format_name(item) for item in documents}
         if len(formats) > 1:

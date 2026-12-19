@@ -146,6 +146,27 @@ def test_published_data_accepts_multiple_document_docdb(recording_client):
     assert calls[0][1] == "(EP).(1000000).(A1)\n(EP).(1000001).(A1)"
 
 
+def test_published_data_accepts_bulk_input_at_the_limit(recording_client):
+    client, calls = recording_client
+
+    client.published_data("publication", [DOCDB] * 100)
+
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "number_input",
+    [
+        [DOCDB] * 101,
+        Docdb([("1000000", "EP", "A1")] * 101),
+        [DOCDB_MULTIPLE] * 51,
+    ],
+)
+def test_published_data_rejects_oversized_bulk_input(client, number_input):
+    with pytest.raises(InvalidInput, match="at most 100 documents; got 10[12]"):
+        client.published_data("publication", number_input)
+
+
 def test_register_requires_epodoc(client):
     with pytest.raises(InvalidInput, match="requires Epodoc input"):
         client.register("publication", DOCDB)
