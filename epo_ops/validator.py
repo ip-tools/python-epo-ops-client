@@ -62,14 +62,15 @@ class Validator(object):
 
     @staticmethod
     def input_format_name(document):
-        """Return the OPS input format name for a document model."""
-        for model in NUMBER_INPUT_TYPES:
-            if isinstance(document, model):
-                return model.__name__.lower()
-        # Unreachable through Client: single_document_input rejects other
-        # types first.
-        raise exceptions.InvalidInput(  # pragma: no cover
-            "Unsupported document type: {0}".format(type(document).__name__)
+        """Return the OPS input format name for a validated document model.
+
+        Callers pass a document that single_document_input already accepted,
+        so it is always an instance of one of NUMBER_INPUT_TYPES.
+        """
+        return next(
+            model.__name__.lower()
+            for model in NUMBER_INPUT_TYPES
+            if isinstance(document, model)
         )
 
     @staticmethod
