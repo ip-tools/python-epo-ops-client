@@ -139,7 +139,7 @@ class Client(object):
     def legal(
         self,
         reference_type: str,
-        input: Union[Original, Docdb, Epodoc],
+        input: Union[Docdb, Epodoc],
     ) -> requests.Response:
         """
         Retrieval service for legal data.
