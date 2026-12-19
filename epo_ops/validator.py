@@ -256,8 +256,6 @@ class Validator(object):
 
     def published_data_endpoint(self, endpoint):
         """Validate a published-data endpoint."""
-        if endpoint is None:
-            return
         if endpoint not in PUBLISHED_DATA_ENDPOINTS:
             raise exceptions.InvalidEndpoint(
                 "endpoint must be one of {0}; got {1!r}".format(
@@ -276,7 +274,7 @@ class Validator(object):
             PUBLISHED_DATA_CONSTITUENTS,
             "published-data",
         )
-        if constituents and endpoint not in (None, "biblio", "equivalents"):
+        if constituents and endpoint not in ("biblio", "equivalents"):
             raise exceptions.InvalidConstituent(
                 "constituents are only supported for the 'biblio' and "
                 "'equivalents' endpoints; endpoint {0!r} does not accept "

@@ -304,7 +304,6 @@ def test_constituents_only_allowed_for_biblio_and_equivalents(client, endpoint):
     [
         ("biblio", ["abstract", "biblio", "full-cycle", "images"]),
         ("equivalents", ["abstract", "biblio", "full-cycle", "images"]),
-        (None, ["biblio"]),
     ],
 )
 def test_published_data_accepts_valid_constituents(
@@ -319,11 +318,24 @@ def test_published_data_accepts_valid_constituents(
         constituents=constituents,
     )
 
-    expected = "/published-data/publication/docdb"
-    if endpoint:
-        expected += "/" + endpoint
-    expected += "/" + ",".join(constituents)
+    expected = "/published-data/publication/docdb/{0}/{1}".format(
+        endpoint, ",".join(constituents)
+    )
     assert calls[0][0].endswith(expected)
+
+
+def test_published_data_none_endpoint_defaults_to_biblio(recording_client):
+    client, calls = recording_client
+
+    client.published_data("publication", DOCDB, endpoint=None)
+    client.published_data(
+        "publication", DOCDB, endpoint=None, constituents=["abstract"]
+    )
+
+    assert calls[0][0].endswith("/published-data/publication/docdb/biblio")
+    assert calls[1][0].endswith(
+        "/published-data/publication/docdb/biblio/abstract"
+    )
 
 
 def test_family_accepts_valid_constituents(recording_client):

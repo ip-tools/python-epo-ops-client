@@ -262,6 +262,8 @@ class Client(object):
            - client.published_data(..., endpoint='images',...) to retrieve the image path, then
            - client.image(path=...)
         """
+        if endpoint is None:
+            endpoint = "biblio"
         self.validate.reference_type(reference_type)
         self.validate.published_data_input(input)
         self.validate.published_data_endpoint(endpoint)
