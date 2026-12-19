@@ -10,12 +10,32 @@
   and endpoint names such as `description` are rejected as constituents
   with a hint to use the `endpoint` argument instead (see
   [discussion #56](https://github.com/ip-tools/python-epo-ops-client/discussions/56)).
-- `register()` now rejects `Docdb` input, and bulk `published_data()` input
-  must use a single document format, matching the OPS service contracts.
-- `family()`, `legal()`, and `number()` reject a multiple-document `Docdb`,
-  because these services accept only one document per request.
-- Search ranges and image page numbers accept integer-compatible types;
-  numeric strings are rejected.
+- **Breaking changes:** the client used to send the following calls to OPS.
+  They now raise `epo_ops.exceptions.InvalidInput`, or one of its subclasses,
+  before any request is made:
+  - `Original` input to `family()`, `legal()`, `published_data()`, and
+    `register()`.
+  - `Docdb` input to `register()`, which accepts only `Epodoc`.
+  - A list of documents passed to `family()`, `legal()`, `number()`, or
+    `register()`. Only `published_data()` accepts bulk input.
+  - A multiple-document `Docdb` passed to `family()`, `legal()`, or
+    `number()`, because these services accept only one document per request.
+  - Bulk `published_data()` input that mixes document formats, or that holds
+    more than 100 documents.
+  - Numeric strings as search range bounds or image page numbers, such as
+    `published_data_search(cql, "1", "25")`. Pass integers instead.
+  - Reference types, endpoints, and constituents outside the documented
+    lists, and constituents on a `published_data()` endpoint other than
+    `biblio` or `equivalents`.
+- Search ranges and image page numbers accept integer-compatible types.
+- Added the `epo_ops.exceptions.InvalidInput` base class, a `ValueError`
+  subclass. `InvalidDate`, `MissingRequiredValue`, and
+  `InvalidNumberConversion` now inherit from it, as do the new
+  `InvalidReferenceType`, `InvalidEndpoint`, `InvalidConstituent`, and
+  `InvalidRange`. Catch `InvalidInput` to handle every request validation
+  error. Existing `except ValueError` code keeps working.
+- `published_data(endpoint=None)` now requests the `biblio` endpoint. Before,
+  the `None` was dropped and the URL had no endpoint segment.
 
 ## 4.4.0 (2026-12-15)
 
