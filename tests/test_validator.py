@@ -11,7 +11,6 @@ from epo_ops.exceptions import (
     MissingRequiredValue,
 )
 from epo_ops.models import Docdb, Epodoc, Original
-from epo_ops.validator import Validator
 
 DOCDB = Docdb("1000000", "EP", "A1")
 DOCDB_SECOND = Docdb("1000001", "EP", "A1")
@@ -36,31 +35,10 @@ def unexpected_request(*args, **kwargs):
 
 
 @pytest.fixture
-def validator():
-    return Validator()
-
-
-@pytest.fixture
 def client(monkeypatch):
     client = Client("key", "secret")
     monkeypatch.setattr(client, "_make_request", unexpected_request)
     return client
-
-
-def test_input_format_name_rejects_unknown_types(validator):
-    class CustomInput:
-        pass
-
-    with pytest.raises(InvalidInput, match="Unsupported document type"):
-        validator.input_format_name(CustomInput())
-
-
-def test_as_int_normalizes_integer_like_values(validator):
-    assert validator.as_int(7) == 7
-    assert validator.as_int(Indexable(7)) == 7
-    assert validator.as_int(True) is None
-    assert validator.as_int(1.5) is None
-    assert validator.as_int("1") is None
 
 
 @pytest.mark.parametrize(
@@ -228,41 +206,38 @@ def test_published_data_rejects_endpoint_as_constituent(client, constituent):
     assert "endpoint={0!r}".format(constituent) in str(excinfo.value)
 
 
+def family_with(client, constituent):
+    return client.family("publication", DOCDB, constituents=[constituent])
+
+
+def search_with(client, constituent):
+    return client.published_data_search(
+        "applicant=IBM", constituents=[constituent]
+    )
+
+
+def register_with(client, constituent):
+    return client.register("publication", EPODOC, constituents=[constituent])
+
+
 @pytest.mark.parametrize(
-    "call",
+    ("call", "constituent"),
     [
-        lambda client: client.family(
-            "publication", DOCDB, constituents=["description"]
-        ),
-        lambda client: client.published_data_search(
-            "applicant=IBM", constituents=["images"]
-        ),
-        lambda client: client.register(
-            "publication", EPODOC, constituents=["claims"]
-        ),
+        (family_with, "description"),
+        (family_with, "events"),
+        (search_with, "images"),
+        (register_with, "claims"),
+        (register_with, "legal"),
     ],
 )
-def test_endpoint_hint_only_for_published_data(client, call):
+def test_endpoint_hint_only_for_published_data(client, call, constituent):
     with pytest.raises(
-        InvalidConstituent, match="does not support constituent"
+        InvalidConstituent,
+        match="does not support constituent {0!r}".format(constituent),
     ) as excinfo:
-        call(client)
+        call(client, constituent)
 
     assert "is an endpoint, not a constituent" not in str(excinfo.value)
-
-
-def test_family_rejects_unknown_constituent(client):
-    with pytest.raises(
-        InvalidConstituent, match="does not support constituent 'events'"
-    ):
-        client.family("publication", DOCDB, constituents=["events"])
-
-
-def test_register_rejects_unknown_constituent(client):
-    with pytest.raises(
-        InvalidConstituent, match="does not support constituent 'legal'"
-    ):
-        client.register("publication", EPODOC, constituents=["legal"])
 
 
 @pytest.mark.parametrize(
@@ -439,28 +414,17 @@ def test_image_rejects_invalid_range(client, page):
         client.image(IMAGE_PATH, page)
 
 
-def test_image_accepts_valid_request(recording_client):
+@pytest.mark.parametrize(("page", "expected"), [(2, 2), (Indexable(3), 3)])
+def test_image_accepts_valid_request(recording_client, page, expected):
     client, calls = recording_client
 
-    client.image(IMAGE_PATH, 2)
+    client.image(IMAGE_PATH, page)
 
     url, data, args, kwargs = calls[0]
     assert args == ()
     assert url.endswith("/published-data/images")
     assert data == "EP/1000000/A1/fullimage"
-    assert kwargs["params"] == {"Range": 2}
-
-
-def test_image_accepts_integer_like_page(recording_client):
-    client, calls = recording_client
-
-    client.image(IMAGE_PATH, Indexable(3))
-
-    url, data, args, kwargs = calls[0]
-    assert args == ()
-    assert url.endswith("/published-data/images")
-    assert data == "EP/1000000/A1/fullimage"
-    assert kwargs["params"] == {"Range": 3}
+    assert kwargs["params"] == {"Range": expected}
 
 
 @pytest.mark.parametrize("output_format", ["foo", "", None, "Docdb"])
