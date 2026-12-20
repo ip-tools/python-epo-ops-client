@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pytest import raises
+from pytest import mark, raises
 
 from epo_ops.api import Client
 from epo_ops.exceptions import InvalidNumberConversion
@@ -61,14 +61,17 @@ def test_published_data(all_clients):
     assert_published_data_success(all_clients)
 
 
+@mark.heavy_ops
 def test_published_data_search(non_cached_clients):
     assert_published_data_search_success(non_cached_clients)
 
 
+@mark.heavy_ops
 def test_published_data_search_with_range(cached_clients):
     assert_published_data_search_with_range_success(cached_clients)
 
 
+@mark.heavy_ops
 def test_bulk_published_data_retrieval(all_clients):
     assert_bulk_service_retrieval_success(all_clients)
 
@@ -99,10 +102,12 @@ def test_register(all_clients):
     assert_register_success(all_clients)
 
 
+@mark.heavy_ops
 def test_register_search(non_cached_clients):
     assert_register_search_success(non_cached_clients)
 
 
+@mark.heavy_ops
 def test_register_search_with_range(cached_clients):
     assert_register_search_with_range_success(cached_clients)
 
@@ -141,6 +146,7 @@ def test_caching(cached_clients, monkeypatch):
         assert_published_data_success(cached_clients)
 
 
+@mark.heavy_ops
 def test_throttling(non_cached_clients, monkeypatch):
     def mock_sleep(service):
         raise RuntimeError("Sleeping!")

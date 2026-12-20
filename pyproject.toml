@@ -165,7 +165,9 @@ ini_options.addopts = """
   -rsfEX -p pytester --strict-markers --verbosity=3
   --cov=epo_ops tests --cov-report=term-missing --cov-report=xml
   """
-ini_options.markers = []
+ini_options.markers = [
+  "heavy_ops: live OPS search, bulk and throttling tests; CI runs them on one Python lane only",
+]
 ini_options.xfail_strict = true
 ini_options.log_level = "DEBUG"
 ini_options.log_cli_level = "DEBUG"

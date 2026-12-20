@@ -19,6 +19,7 @@ jobs:
   tests:
 
     runs-on: ${{ matrix.os }}
+
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -27,6 +28,10 @@ jobs:
         python-version:
           - "3.8"
           - "3.15"
+        include:
+          # The lane that also runs the `heavy_ops` tests (OPS search, bulk and throttling).
+          - python-version: "3.15"
+            heavy_ops: true
 
     env:
       OS: ${{ matrix.os }}
@@ -54,11 +59,11 @@ jobs:
 
     - name: Run tests
       run: |
-        # Run live OPS search, bulk retrieval, and throttling tests on one lane only.
-        if [ "${{ matrix.python-version }}" = "3.15" ]; then
+        # Run the `heavy_ops` tests (OPS search, bulk and throttling) on one lane only.
+        if [ "${{ matrix.heavy_ops }}" = "true" ]; then
           make test-ci
         else
-          make test-ci PYTEST_ARGS="-k 'not search and not bulk and not throttl'"
+          make test-ci PYTEST_ARGS="-m 'not heavy_ops'"
         fi
 
     # https://github.com/codecov/codecov-action

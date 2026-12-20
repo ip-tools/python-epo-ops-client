@@ -1,3 +1,5 @@
+from pytest import mark
+
 from epo_ops.middlewares.throttle import Throttler
 
 from ...helpers.api_helpers import (
@@ -14,6 +16,7 @@ def find_throttler(client):
     return None
 
 
+@mark.heavy_ops
 def test_no_history_update_if_cached_response(reset_cached_clients):
     for _i in range(2):
         assert_family_success(reset_cached_clients)
