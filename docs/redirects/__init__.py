@@ -9,9 +9,6 @@ URLs keep working.
 redirects = {
     "authors": "contributors.html",
     "contributing": "contribute/index.html",
-    "contributing/index": "contribute/index.html",
-    "contributing/release": "contribute/release.html",
-    "contributing/sandbox": "contribute/sandbox.html",
     "release": "contribute/release.html",
     "sandbox": "contribute/sandbox.html",
 }
