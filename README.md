@@ -116,7 +116,7 @@ requests ecosystem, turtles all the way down. Kudos.
 
 [apache license]: http://www.apache.org/licenses/LICENSE-2.0
 [concept pages]: https://python-epo-ops-client.readthedocs.io/concept/
-[contributing documentation]: https://python-epo-ops-client.readthedocs.io/contributing/
+[contributing documentation]: https://python-epo-ops-client.readthedocs.io/contribute/
 [epo]: http://epo.org
 [Issues]: https://github.com/ip-tools/python-epo-ops-client/issues
 [LICENSE]: https://github.com/ip-tools/python-epo-ops-client/blob/main/LICENSE

@@ -112,7 +112,7 @@ tutorials/index
 :caption: Project
 :maxdepth: 1
 :hidden:
-contributing/index
+contribute/index
 changelog
 contributors
 backlog

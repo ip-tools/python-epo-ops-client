@@ -63,7 +63,7 @@ Documentation pages live under `docs/`:
 
 - `docs/start/` covers installation, quickstart, and the Python API.
 - `docs/concept/` explains the request lifecycle and middlewares.
-- `docs/contributing/` covers development, sandbox, and release instructions.
+- `docs/contribute/` covers development, sandbox, and release instructions.
 - `docs/changelog.md`, `docs/contributors.md`, and `docs/backlog.md` track
   project history and planning.
 
