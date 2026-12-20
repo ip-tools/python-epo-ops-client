@@ -1,5 +1,6 @@
 from datetime import datetime
 
+import responses
 from pytest import raises
 
 from epo_ops.api import Client
@@ -134,11 +135,26 @@ def test_self_check_expired_token(clients):
     assert old_token != clients.access_token.token
 
 
-def test_caching(cached_clients, monkeypatch):
-    assert_published_data_success(cached_clients)
-    monkeypatch.delattr("requests.request")
+@responses.activate
+def test_caching(offline_cached_client, monkeypatch):
+    responses.post(
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        json={"access_token": "foo", "expires_in": 1200},
+    )
+    responses.post(
+        "https://ops.epo.org/3.2/rest-services/published-data/publication/docdb/biblio",
+        headers={"X-API": "ops-v3.2"},
+        body="<bibliographic-data/>",
+    )
+    assert_published_data_success(offline_cached_client)
+
+    # requests.get and requests.post both end in Session.request.
+    def block_network(*args, **kwargs):
+        raise AssertionError("Network access after the cache was filled")
+
+    monkeypatch.setattr("requests.sessions.Session.request", block_network)
     for _i in range(2):
-        assert_published_data_success(cached_clients)
+        assert_published_data_success(offline_cached_client)
 
 
 def test_throttling(non_cached_clients, monkeypatch):

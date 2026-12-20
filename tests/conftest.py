@@ -61,11 +61,6 @@ def non_cached_clients(request):
     return request.getfixturevalue(request.param)
 
 
-@pytest.fixture(scope="module", params=["cached_client"])
-def cached_clients(request):
-    return request.getfixturevalue(request.param)
-
-
 @pytest.fixture(scope="module", params=["cached_client", "default_client"])
 def all_clients(request):
     return request.getfixturevalue(request.param)
@@ -77,3 +72,15 @@ def offline_client(request):
     from epo_ops import Client
 
     return Client("key", "secret", middlewares=[mkthrottler(request)])
+
+
+@pytest.fixture
+def offline_cached_client(request):
+    """Like offline_client, with a fresh Dogpile cache in front."""
+    from epo_ops import Client
+
+    return Client(
+        "key",
+        "secret",
+        middlewares=[mkcache(request), mkthrottler(request)],
+    )
