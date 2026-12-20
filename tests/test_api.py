@@ -38,40 +38,40 @@ def test_instantiate_client_without_raise_for_status():
     assert client.raise_for_status is False
 
 
-def test_family(all_clients):
-    assert_family_success(all_clients)
+def test_family(default_client):
+    assert_family_success(default_client)
 
 
-def test_family_biblio(all_clients):
-    assert_family_biblio_success(all_clients)
+def test_family_biblio(default_client):
+    assert_family_biblio_success(default_client)
 
 
-def test_family_legal(all_clients):
-    assert_family_legal_success(all_clients)
+def test_family_legal(default_client):
+    assert_family_legal_success(default_client)
 
 
-def test_image(all_clients):
-    assert_image_success(all_clients)
+def test_image(default_client):
+    assert_image_success(default_client)
 
 
-def test_legal(all_clients):
-    assert_legal_success(all_clients)
+def test_legal(default_client):
+    assert_legal_success(default_client)
 
 
-def test_published_data(all_clients):
-    assert_published_data_success(all_clients)
+def test_published_data(default_client):
+    assert_published_data_success(default_client)
 
 
-def test_published_data_search(all_clients):
-    assert_published_data_search_success(all_clients)
+def test_published_data_search(default_client):
+    assert_published_data_search_success(default_client)
 
 
-def test_published_data_search_with_range(all_clients):
-    assert_published_data_search_with_range_success(all_clients)
+def test_published_data_search_with_range(default_client):
+    assert_published_data_search_with_range_success(default_client)
 
 
-def test_bulk_published_data_retreval(all_clients):
-    assert_bulk_service_retrival_success(all_clients)
+def test_bulk_published_data_retreval(default_client):
+    assert_bulk_service_retrival_success(default_client)
 
 
 def test_published_data_multiple_documents(monkeypatch):
@@ -96,20 +96,20 @@ def test_published_data_multiple_documents(monkeypatch):
     assert data == "(EP).(1000000).(A1)\n(EP).(1000001).(A1)"
 
 
-def test_register(all_clients):
-    assert_register_success(all_clients)
+def test_register(default_client):
+    assert_register_success(default_client)
 
 
-def test_register_search(all_clients):
-    assert_register_search_success(all_clients)
+def test_register_search(default_client):
+    assert_register_search_success(default_client)
 
 
-def test_register_search_with_range(all_clients):
-    assert_register_search_with_range_success(all_clients)
+def test_register_search_with_range(default_client):
+    assert_register_search_with_range_success(default_client)
 
 
-def test_number_service(all_clients):
-    assert_number_service_success(all_clients)
+def test_number_service(default_client):
+    assert_number_service_success(default_client)
 
 
 def test_invalid_number_conversions(offline_client):
@@ -157,11 +157,11 @@ def test_caching(offline_cached_client, monkeypatch):
         assert_published_data_success(offline_cached_client)
 
 
-def test_throttling(non_cached_clients, monkeypatch):
+def test_throttling(default_client, monkeypatch):
     def mock_sleep(service):
         raise RuntimeError("Sleeping!")
 
-    assert_published_data_success(non_cached_clients)
+    assert_published_data_success(default_client)
     monkeypatch.setattr("time.sleep", mock_sleep)
     with raises(RuntimeError):
-        assert_published_data_success(non_cached_clients)
+        assert_published_data_success(default_client)

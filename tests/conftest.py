@@ -56,16 +56,6 @@ def clients(request):
     return request.getfixturevalue(request.param)
 
 
-@pytest.fixture(scope="module", params=["default_client"])
-def non_cached_clients(request):
-    return request.getfixturevalue(request.param)
-
-
-@pytest.fixture(scope="module", params=["default_client"])
-def all_clients(request):
-    return request.getfixturevalue(request.param)
-
-
 @pytest.fixture
 def offline_client(request):
     """A client with dummy credentials, for tests that never reach live OPS."""
