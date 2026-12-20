@@ -86,6 +86,7 @@ test = [
 
 [project.urls]
 Homepage = "https://github.com/ip-tools/python-epo-ops-client"
+Documentation = "https://python-epo-ops-client.readthedocs.io/"
 Download = "https://pypi.org/project/python-epo-ops-client/#files"
 
 [tool.setuptools]
