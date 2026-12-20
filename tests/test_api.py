@@ -112,6 +112,7 @@ def test_number_service(default_client):
     assert_number_service_success(default_client)
 
 
+@responses.activate
 def test_invalid_number_conversions(offline_client):
     with raises(InvalidNumberConversion):
         issue_number_request(offline_client, "original")
