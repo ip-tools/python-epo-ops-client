@@ -31,7 +31,7 @@ make help             # list available targets
 make check            # run lint and tests
 make lint             # run ruff checks and formatting checks
 make format           # format pyproject.toml and Python code
-make test             # run pytest --lf (last failed tests)
+make test             # rerun last failed tests (full suite if none)
 make test-ci          # run the full pytest suite with coverage
 make docs-html        # build documentation with warnings as errors
 make docs-linkcheck   # check external documentation links
@@ -47,8 +47,10 @@ pytest tests/test_api.py -k api
 
 The test suite calls the live EPO OPS service and needs `OPS_KEY` and
 `OPS_SECRET` credentials plus an internet connection for credential-dependent
-tests. `make test` only reruns previously failed tests; use `make test-ci` or
-plain `pytest` for the full suite.
+tests. `make test` runs `pytest --lf`, which reruns previously failed tests
+when pytest has recorded failures. When pytest has no recorded failures,
+including on a fresh checkout or after all failures pass, it runs the full
+suite. Use `make test-ci` or plain `pytest` to always run the full suite.
 
 ## Documentation
 

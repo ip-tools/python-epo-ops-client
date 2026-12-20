@@ -103,7 +103,9 @@ except HTTPError as exc:
 ```
 
 Pass `raise_for_status=False` to the client if you prefer to inspect response
-status codes yourself. Expired access tokens are renewed automatically and the
+status codes yourself. Quota-related 403 responses still raise
+`IndividualQuotaPerHourExceeded` or `RegisteredQuotaPerWeekExceeded` even with
+this flag disabled. Expired access tokens are renewed automatically and the
 request is retried.
 
 ## Next steps

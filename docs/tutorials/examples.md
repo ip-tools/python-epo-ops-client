@@ -3,8 +3,10 @@
 # Client method examples
 
 This page shows examples for every OPS service exposed by `epo_ops.Client`.
-Each method returns a `requests.Response` containing the raw OPS XML or JSON
-payload. The examples assume you have an OPS consumer key and secret.
+Each method returns a `requests.Response`. Response content depends on the
+service: most methods return raw OPS XML or JSON, while `client.image` returns
+image data such as TIFF or PDF. The examples assume you have an OPS consumer key
+and secret.
 
 ```python
 import epo_ops
@@ -269,7 +271,10 @@ except HTTPError as exc:
     print(f"OPS request failed: {exc}")
 ```
 
-Disable automatic status checks when you want to inspect responses yourself:
+Disable automatic status checks when you want to inspect responses yourself.
+Quota-related 403 responses still raise `IndividualQuotaPerHourExceeded` or
+`RegisteredQuotaPerWeekExceeded` even with `raise_for_status=False`, so catch
+those exceptions separately if OPS quota limits may be reached:
 
 ```python
 client = epo_ops.Client(
@@ -288,5 +293,5 @@ if response.status_code == 413:
     print(response.text)
 ```
 
-Expired access tokens are renewed automatically and the request is retried
-once. See {ref}`How python-epo-ops-client works <how-it-works>` for details.
+Expired access tokens are renewed automatically and the request is retried.
+See {ref}`How python-epo-ops-client works <how-it-works>` for details.

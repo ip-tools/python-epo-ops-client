@@ -76,7 +76,7 @@ OPS quota responses raise specific subclasses from `epo_ops.exceptions`:
 - `RegisteredQuotaPerWeekExceeded`
 
 The client automatically renews an expired access token and retries the
-request once. The number service raises
+request. The number service raises
 `epo_ops.exceptions.InvalidNumberConversion` for unsupported format
 conversions.
 

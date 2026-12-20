@@ -108,9 +108,7 @@ todo_include_todos = True
 # Configure sphinx-copybutton
 copybutton_remove_prompts = True
 copybutton_line_continuation_character = "\\"
-copybutton_prompt_text = (
-    r">>> |\.\.\. |\$ |sh\$ |PS> |cr> |mysql> |In \[\d*\]: | {2,5}\.\.\.: | {5,8}: "
-)
+copybutton_prompt_text = r">>> |\.\.\. |\$ |sh\$ |PS> |cr> |mysql> |In \[\d*\]: | {2,5}\.\.\.: | {5,8}: "
 copybutton_prompt_is_regexp = True
 
 # Configure sphinxext-opengraph

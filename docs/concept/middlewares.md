@@ -2,9 +2,10 @@
 
 # Middlewares
 
-All requests and responses pass through each middleware object listed in
+Service requests and responses pass through each middleware object listed in
 `client.middlewares`. Requests are processed in the listed order, and responses
-are processed in reverse order.
+are processed in reverse order. OPS authentication requests are made directly
+with `requests.post` and do not pass through middleware hooks.
 
 ## Middleware contract
 
@@ -17,8 +18,8 @@ Each middleware subclasses `epo_ops.middlewares.Middleware` and implements
 - `process_response(env, response)` receives the response and returns the
   response to use.
 
-The request environment is reset for every request. Its defaults include
-`cache-key`, `from-cache`, `is-cached`, and `response`.
+The request environment is reset for every service request. Its defaults
+include `cache-key`, `from-cache`, `is-cached`, and `response`.
 
 ## Throttler
 
@@ -75,3 +76,5 @@ client = epo_ops.Client(
 
 `Dogpile` requires `dogpile.cache`, which is listed in the package
 dependencies.
+
+[dogpile.cache]: https://dogpilecache.sqlalchemy.org/en/latest/
