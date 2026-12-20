@@ -174,7 +174,8 @@ Use the Makefile targets instead of ad-hoc invocations:
 ```sh
 make help             # list available targets
 make install-develop  # install editable package with develop, docs, and test extras
-make check            # run lint and tests
+make check            # run lint and pytest --lf (last failed tests)
+make check-ci         # run lint and the full pytest suite
 make lint             # run ruff checks and formatting checks
 make format           # format pyproject.toml and Python code
 make test             # run pytest --lf (last failed tests)
@@ -185,11 +186,12 @@ make release-test     # build and upload a release to TestPyPI (maintainers)
 make sdist            # build a source distribution
 ```
 
-Run a single test or module with pytest:
+Run a single test or module with pytest. Override `addopts` because
+`pyproject.toml` adds `tests` as a positional argument:
 
 ```sh
-pytest tests/test_utils.py
-pytest tests/test_api.py -k api
+pytest -o addopts="-rsfEX -p pytester --strict-markers --verbosity=3" tests/test_utils.py
+pytest -o addopts="-rsfEX -p pytester --strict-markers --verbosity=3" tests/test_api.py -k api
 ```
 
 ### Repository layout
@@ -229,9 +231,9 @@ CHANGELOG.md                      Release notes
   `raise_for_status` defaults to true and can be disabled on the client.
 - Package metadata and dependencies live in `pyproject.toml`, with dynamic
   versioning handled by `versioningit`.
-- Keep code compatible with the Python versions declared in `pyproject.toml`
-  classifiers; the CI matrix in `.github/workflows/main.yml` currently tests
-  Python 3.8 and 3.15.
+- Keep code compatible with Python 3.6, the oldest Python version declared in
+  `pyproject.toml` classifiers; the CI matrix in `.github/workflows/main.yml`
+  currently tests Python 3.8 and 3.15.
 
 ### Guidelines
 
@@ -246,8 +248,8 @@ CHANGELOG.md                      Release notes
   failed HTTP responses.
 - **Public API changes.** Update every in-repo consumer, README sections, and
   affected documentation. Record externally visible changes in `CHANGELOG.md`.
-- **Python compatibility.** Avoid syntax and APIs newer than the oldest Python
-  version declared in `pyproject.toml` and tested by CI.
+- **Python compatibility.** Avoid syntax and APIs newer than Python 3.6, the
+  oldest version declared in `pyproject.toml` classifiers.
 
 ### Tests
 
@@ -284,11 +286,13 @@ CHANGELOG.md                      Release notes
 
 ### Before Finishing
 
-- Run `make lint` and the relevant pytest tests. Use `make check` when the
-  changed surface warrants the full lint and test pass and OPS credentials are
+- Run `make lint` and the relevant pytest tests. Use `make check-ci` when the
+  changed surface warrants a full lint and test pass and OPS credentials are
   available.
-- Do not default to the full suite or repeat a passing check; CI owns exhaustive
-  coverage and the platform matrix.
+- Do not default to the full suite or repeat a passing check. For fork pull
+  requests, CI cannot run credential-dependent live OPS tests because repository
+  secrets are unavailable; run applicable live tests locally when credentials
+  are available, or report that they were skipped.
 - Update documentation and `CHANGELOG.md` when needed.
 
 
