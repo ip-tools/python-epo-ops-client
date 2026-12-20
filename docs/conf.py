@@ -144,3 +144,6 @@ myst_enable_extensions = [
     "tasklist",
 ]
 myst_substitutions = {}
+myst_html_meta = {
+    "google-site-verification": "kDH2Ws762oLwf5V3l-fGrYR9-lgLF6S_Bpd4Dairh7A",
+}
