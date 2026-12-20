@@ -75,6 +75,13 @@ def assert_published_data_search_with_range_success(client):
     assert "biblio-search" in response.text
     assert find_range(response.text, 'begin="5"')
     assert find_range(response.text, 'end="6"')
+
+    # Second time to make sure our cache key works properly
+    response = client.published_data_search("applicant=IBM", 50, 51)
+    assert_request_success(response)
+    assert "biblio-search" in response.text
+    assert find_range(response.text, 'begin="50"')
+    assert find_range(response.text, 'end="51"')
     return response
 
 

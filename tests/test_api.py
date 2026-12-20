@@ -69,7 +69,7 @@ def test_published_data_search_with_range(cached_clients):
     assert_published_data_search_with_range_success(cached_clients)
 
 
-def test_bulk_published_data_retreval(all_clients):
+def test_bulk_published_data_retrieval(all_clients):
     assert_bulk_service_retrival_success(all_clients)
 
 
