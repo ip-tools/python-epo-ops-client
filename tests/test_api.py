@@ -154,6 +154,31 @@ def test_caching(offline_cached_client):
     assert len(responses.calls) == 1 + 1
 
 
+@responses.activate
+def test_caching_keys_search_on_range(offline_cached_client):
+    def echo_range(request):
+        body = '<range value="{0}"/>'.format(request.headers["X-OPS-Range"])
+        return (200, {"X-API": "ops-v3.2"}, body)
+
+    responses.post(
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        json={"access_token": "foo", "expires_in": 1200},
+    )
+    responses.add_callback(
+        responses.POST,
+        "https://ops.epo.org/3.2/rest-services/published-data/search",
+        callback=echo_range,
+    )
+    search = offline_cached_client.published_data_search
+
+    assert 'value="5-6"' in search("applicant=IBM", 5, 6).text
+    assert 'value="50-60"' in search("applicant=IBM", 50, 60).text
+    assert 'value="5-6"' in search("applicant=IBM", 5, 6).text
+
+    # One token request plus one search per range: the repeat came from the cache.
+    assert len(responses.calls) == 1 + 2
+
+
 def test_throttling(default_client, monkeypatch):
     def mock_sleep(service):
         raise RuntimeError("Sleeping!")
