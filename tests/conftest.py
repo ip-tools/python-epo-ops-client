@@ -69,3 +69,11 @@ def cached_clients(request):
 @pytest.fixture(scope="module", params=["cached_client", "default_client"])
 def all_clients(request):
     return request.getfixturevalue(request.param)
+
+
+@pytest.fixture
+def offline_client(request):
+    """A client with dummy credentials, for tests that never reach live OPS."""
+    from epo_ops import Client
+
+    return Client("key", "secret", middlewares=[mkthrottler(request)])

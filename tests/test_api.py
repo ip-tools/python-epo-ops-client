@@ -111,9 +111,9 @@ def test_number_service(all_clients):
     assert_number_service_success(all_clients)
 
 
-def test_invalid_number_conversions(default_client):
+def test_invalid_number_conversions(offline_client):
     with raises(InvalidNumberConversion):
-        issue_number_request(default_client, "original")
+        issue_number_request(offline_client, "original")
 
 
 def test_get_access_token(clients):
