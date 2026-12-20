@@ -111,6 +111,8 @@ request is retried.
 - Read {ref}`How python-epo-ops-client works <how-it-works>` for the request
   lifecycle and error handling.
 - Explore the {ref}`Python API <python-api>` for all service methods and models.
+- Browse the {ref}`client method examples <api-examples>` for every OPS
+  service.
 - Enable caching with {ref}`Middlewares <middlewares>`.
 - See the [OPS guide][] or the [Developer's Area][] for service details.
 

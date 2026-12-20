@@ -67,6 +67,12 @@ Install the package from PyPI or from a development checkout.
 :link-type: ref
 Explore the `Client` methods, models, middleware options, and exceptions.
 :::
+
+:::{grid-item-card} Examples
+:link: api-examples
+:link-type: ref
+See complete code examples for every OPS service method and response handling.
+:::
 ::::
 
 ## Explore the handbook
@@ -77,6 +83,8 @@ Explore the `Client` methods, models, middleware options, and exceptions.
   custom middleware.
 - The {ref}`Python API <python-api>` reference lists OPS service methods and
   identifier models.
+- {ref}`Tutorials <tutorials>` include examples for published data, family,
+  legal, number, register, image, and search requests.
 - {ref}`Contributing <contributing>` covers development setup, checks, release
   steps, and the documentation build.
 - The [changelog](changelog.md), [contributors](contributors.md), and
@@ -97,6 +105,7 @@ ecosystem, turtles all the way down. Kudos.
 :hidden:
 start/index
 concept/index
+tutorials/index
 ```
 
 ```{toctree}

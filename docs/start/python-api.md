@@ -101,4 +101,5 @@ client = epo_ops.Client(
 ```
 
 See {ref}`Middlewares <middlewares>` for the caching, throttling, and custom
-middleware contract.
+middleware contract. For complete code samples covering every service method,
+see {ref}`Client method examples <api-examples>`.

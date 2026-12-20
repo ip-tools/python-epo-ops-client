@@ -6,6 +6,11 @@
   handbook with a Read the Docs configuration, installation, quickstart,
   Python API, concept, contributing, contributor, and release pages, and a
   refreshed README.
+- Documentation: Added client method examples for published data, family,
+  legal, number, register, image, and search services, including response and
+  error handling. See
+  [#139](https://github.com/ip-tools/python-epo-ops-client/issues/139) for
+  more info.
 
 ## 4.4.0 (2026-12-15)
 

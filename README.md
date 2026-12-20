@@ -91,6 +91,7 @@ Please visit the [quickstart documentation], or explore the
 - [Python API](https://python-epo-ops-client.readthedocs.io/start/python-api.html)
 - [How it works](https://python-epo-ops-client.readthedocs.io/concept/how-it-works.html)
 - [Middlewares](https://python-epo-ops-client.readthedocs.io/concept/middlewares.html)
+- [Client method examples](https://python-epo-ops-client.readthedocs.io/tutorials/examples.html)
 - [Changelog](https://python-epo-ops-client.readthedocs.io/changelog.html)
 
 ## Project
