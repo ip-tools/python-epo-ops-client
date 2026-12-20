@@ -16,9 +16,9 @@ Guidelines for any project.
 
 ### Gathering Context
 
-- Code alone is not enough. After reading it, either in a `src/` directory, or
-  sometimes on the root folder, also take the documentation into consideration,
-  mostly stored into a folder called `docs/` or `doc/`.
+- Code alone is not enough. After reading it, either in the package directory,
+  or sometimes on the root folder, also take the documentation into
+  consideration, mostly stored into a folder called `docs/` or `doc/`.
 - When applicable, to gather more information, also read the project's
   issue tracker, pending and historic pull requests, or other resources.
 
@@ -45,8 +45,9 @@ Guidelines for any project.
 - Use [Conventional Commits] for commit messages:
   `type(scope): imperative summary`. Types include `feat`, `fix`, `chore`,
   `docs`, `test`, `ci`, `build`, `perf`, and `refactor`; the scope names the
-  touched area, such as `api`, `cli`, `docs`, or `core`. Example:
-  `fix(api): report validation errors as ValidationError`. Keep each commit
+  touched area, such as `api`, `models`, `middleware`, `throttle`, `cache`,
+  `docs`, or `project`. Example:
+  `fix(cache): include query parameters in cache key`. Keep each commit
   focused.
 - End public-facing communications (replies, reviews, and PR descriptions)
   with an italic disclaimer.
@@ -81,13 +82,11 @@ Guidelines for any project.
   ## References
   - GH-xxx
   ```
-- Add an entry to `docs/changelog.md` under `## Unreleased` for features and
-  important user-visible changes, adhering to the [Keep a Changelog] conventions.
-  Prefix the past-tense summary with the affected area,
-  e.g. `Core: ...`, `SQL: ...`, `Oracle: ...`, `Masking: ...`, or
-  `Security: ...`; the list is not exhaustive. Do not add entries for minor
-  changes or refactorings, but _do_ add entries for bugfixes.
-  Example format: `**Area:** Past-tense summary`.
+- Add an entry to `CHANGELOG.md` under `## In progress` for features and
+  important user-visible changes. Use concise past-tense bullets, link related
+  GitHub issues when applicable, and credit external contributors with a
+  `Thanks, @handle.` note. Do not add entries for minor changes or
+  refactorings, but _do_ add entries for bugfixes.
 
 ### Programming Anything
 
@@ -112,11 +111,11 @@ Guidelines for any project.
 - Before writing any Python code, search [PyPI] for an existing implementation.
   Prefer the standard library and existing project dependencies. Add a
   dependency when it genuinely deletes owned code and tests.
-- Use dataclasses and enums for transient entities. Use [attrs] and [cattrs]
-  where the surrounding package already does.
+- Match the surrounding code style. Use dataclasses and enums for new transient
+  entities where appropriate; existing models use plain classes.
 - Document modules, classes, and functions with Python docstrings.
-- Use [uv] for Python environments. Non-interactive shells do not keep the
-  activation, so prefix commands with `uv run`.
+- Use the project virtualenv and `make install-develop` documented in
+  `docs/sandbox.md`. Activate `.venv` before running project commands.
 
 ### Testing
 
@@ -145,201 +144,153 @@ Guidelines for any project.
 
 ## Project
 
-omniload is a polyglot data loader built on [dlt]. It copies data between any
-source and any destination through a Typer CLI and a URI scheme, with an
-embeddable Python API. These guidelines apply to the whole repository.
+python-epo-ops-client is an Apache-2.0 Python client library for the European
+Patent Office's Open Patent Services (OPS) API v3.2. It formats OPS requests,
+handles OAuth token authentication and renewal, enforces throttling, and offers
+optional Dogpile caching through a `Client` object and a stack of middlewares.
+These guidelines apply to the whole repository.
 
 ### Setup
 
-Create the Python environment and install the development,
-test, and connector extras:
+Create a Python environment and install the development, docs, and test extras:
 
 ```sh
-uv venv --python 3.14 --seed .venv
+python3 -m venv .venv
 source .venv/bin/activate
-uv pip install --upgrade --editable='.[full,develop,test]'
+make install-develop
 ```
 
-For core-only work, `.[develop,test]` is enough. Add a connector extra when you
-touch it, for example `uv pip install --editable='.[develop,test,oracle]'`.
-
-The Sphinx tasks below install `docs/requirements.txt` themselves. `poe docs-lint`
-also needs the [Vale] binary on `PATH`; install it separately, for example with
-`brew install vale` on macOS or from the [Vale releases].
-
-Integration tests start databases and emulators with `testcontainers`; Docker
-must be running.
+Running the software tests requires a working OPS account and an internet
+connection. Define `OPS_KEY` and `OPS_SECRET` in the environment or in a local
+`.env` file; see `example.env` and `docs/sandbox.md`. Credential-dependent
+tests skip when credentials are unavailable via `get_secrets_or_skip_tests` in
+`tests/secrets.py`.
 
 ### Commands
 
-Use the `poe` tasks instead of ad-hoc invocations:
+Use the Makefile targets instead of ad-hoc invocations:
 
 ```sh
-poe check           # run lint and tests
-poe lint            # validate pyproject.toml, run ruff, and run ty
-poe test            # run the full pytest suite, with coverage and xdist
-poe test-fast       # run the Docker-free lane, excluding `integration` tests
-poe format          # format pyproject.toml and Python code
-poe docs-html       # build documentation with warnings as errors
-poe docs-linkcheck  # check external links
-poe docs-lint       # lint prose with Vale
-poe docs-autobuild  # rebuild and serve documentation on change
-poe release         # build and upload the package (maintainers)
-poe docker-shell    # open an interactive container for manual checks
+make help             # list available targets
+make install-develop  # install editable package with develop, docs, and test extras
+make check            # run lint and tests
+make lint             # run ruff checks and formatting checks
+make format           # format pyproject.toml and Python code
+make test             # run pytest --lf (last failed tests)
+make test-ci          # run the full pytest suite with configured coverage
+make coverage         # run full tests and open the HTML coverage report
+make release          # build and upload a release to PyPI (maintainers)
+make release-test     # build and upload a release to TestPyPI (maintainers)
+make sdist            # build a source distribution
 ```
 
-Run a single Python test by node ID:
+Run a single test or module with pytest:
 
 ```sh
-poe test 'tests/main/test_api.py::test_run_ingest_sqlite_to_duckdb'
-```
-
-Add `-n0 --no-cov` while iterating when you do not need coverage:
-
-```sh
-poe test 'tests/main/test_api.py::test_run_ingest_sqlite_to_duckdb' -n0 --no-cov
+pytest tests/test_utils.py
+pytest tests/test_api.py -k api
 ```
 
 ### Repository layout
 
 ```
-.github/workflows/         CI and release workflows; release-pypi.yml publishes packages to PyPI
-docs/                      Sphinx/MyST documentation
-examples/                  Deployment recipes such as AWS Lambda
-release/oci/               OCI image build, published by .github/workflows/release-oci.yml to GHCR
-src/omniload/core/         Connector protocols, lazy connector registry and factory, SQL source router, table-name parsing, and run reporting
-src/omniload/source/       One package per source
-src/omniload/target/       One package per destination
-src/omniload/codec/        Masking, filtering, and reshape transforms
-src/omniload/util/         Shared authentication, HTTP, logging, notification, spinner, time, and Turso helpers
-src/omniload/api.py        run_ingest, the single programmatic ingest implementation
-src/omniload/main.py       Typer CLI
-src/omniload/model.py      LoadRequest, enums, and shared constants
-src/omniload/error.py      Public exceptions
-tests/main/                Core and unit tests
-tests/warehouse/           Database and filesystem integration matrix
-tests/saas/                SaaS connector tests
-tests/stream/              Stream connector tests
-tests/rsync/               Rsync connector tests
+epo_ops/api.py                    Client and OPS service request methods
+epo_ops/models.py                 Docdb, Epodoc, Original, AccessToken, and Request models
+epo_ops/exceptions.py             Custom query and OPS quota exceptions
+epo_ops/utils.py                  Shared helpers
+epo_ops/__version__.py            Package version loaded via importlib.metadata
+epo_ops/middlewares/middleware.py Middleware base class
+epo_ops/middlewares/cache/dogpile/ Optional Dogpile cache middleware
+epo_ops/middlewares/throttle/     Throttler middleware, throttle helpers, and SQLite storage
+tests/                            Pytest suite and shared fixtures
+tests/helpers/                    Test helper functions and factories
+docs/                             Sandbox, contributing, release, and backlog documentation
+.github/workflows/                CI test and PyPI release workflows
+CHANGELOG.md                      Release notes
 ```
 
-- Most source packages have an `api.py` entry class implementing
-  `SourceProtocol.dlt_source()`, plus optional `adapter.py`, `helpers.py`,
-  `model.py`, or `settings.py` modules.
-- Register new sources in `sources` in `src/omniload/core/registry.py`. SQL source
-  schemes go in `SQL_SOURCE_SCHEMES` and `SOURCE_CAPABILITIES` in the same
-  module, so the factory routes them through `SqlSourceRouter`.
-- Register new destinations in `destinations` in
-  `src/omniload/core/registry.py`. SQL destinations subclass
-  `GenericSqlDestination` from `src/omniload/target/model.py`; other
-  destinations implement `DestinationProtocol`.
-- The filesystem family (`file://`, `s3://`, `gs://`, ...) comes from
-  [dlt-filesystem] and is registered in the same registry; use its shared
-  readers instead of adding a parallel file-format implementation.
-- When adding a source or destination, read the closest existing connector
-  first.
+- `epo_ops.api.Client` exposes methods for OPS services such as `family`,
+  `image`, `legal`, `number`, `published_data`, `published_data_search`,
+  `register`, and `register_search`. New services follow the existing method
+  and request-helper patterns in `api.py`.
+- Requests and responses pass through `client.middlewares` in order for requests
+  and reverse order for responses. Each middleware subclasses
+  `middlewares.Middleware` and implements `process_request` and
+  `process_response`.
+- `Throttler` uses a `Storage` backend to track the OPS one-minute rolling
+  throttle window; `SQLite` in `epo_ops.middlewares.throttle.storages` is the
+  provided storage backend.
+- `Dogpile` is an optional cache middleware. Keep cache keys accounting for
+  query parameters and request headers such as `Accept`; do not add HTTP 400 or
+  403 to `http_status_codes` because expired-token and quota errors must not be
+  cached.
+- Custom query errors and quota exceptions live in `epo_ops.exceptions`.
+  `raise_for_status` defaults to true and can be disabled on the client.
+- Package metadata and dependencies live in `pyproject.toml`, with dynamic
+  versioning handled by `versioningit`.
+- Keep code compatible with the Python versions declared in `pyproject.toml`
+  classifiers; the CI matrix in `.github/workflows/main.yml` currently tests
+  Python 3.8 and 3.15.
 
 ### Guidelines
 
-- **Lazy imports.** Keep heavy and optional imports lazy, inside the function
-  that needs them, so `import omniload` and the CLI stay fast. Use `LazyRegistry`
-  for connectors.
-- **Optional dependencies.** Put optional connector dependencies in an extra in
-  `pyproject.toml`, import them lazily, and keep the base installation working
-  without them.
-- **Python dependencies.** Prefer [dlt] before adding another dependency when it
-  covers the data loading concern.
-- **Request model.** `LoadRequest` in `src/omniload/model.py` is the canonical
-  request model.
-- **Connector protocols.** Implement connectors against `SourceProtocol` and
-  `DestinationProtocol` in `src/omniload/core/model.py`. Subclass
-  `GenericSqlDestination` for ordinary SQL destinations.
-- **CLI.** Follow Typer idioms — functions and `Annotated` options — for the CLI.
-- **Single ingest implementation.** Keep `run_ingest` as the single ingest
-  implementation; `main.py` translates CLI input and reports errors.
-- **Errors.** Use typed, structured failures with specific, actionable messages:
-  raise `ValidationError` for invalid requests and `IngestJobError` for failed
-  load jobs. Reject invalid requests and unsupported option combinations up
-  front, including under `--dry-run`; never silently ignore a requested option.
-- **Validation boundaries.** Validate untrusted input at the CLI, Python API,
-  URI, configuration, file, and external-service boundaries. Do not add runtime
-  validation or fallback behavior solely for values internal typed interfaces
-  guarantee.
-- **Explicit defaults.** Resolve default values explicitly in the owning request
-  model or connector settings, not as a hidden fallback inside the load path.
-- **No hardcoded tunables.** Keep deployment-varying choices in `LoadRequest`,
-  CLI options, or connector settings; keep protocol constants and security
-  invariants fixed.
-- **Public API changes.** Update every in-repo consumer and affected
-  documentation. Record externally visible breaking changes in
-  `docs/changelog.md`.
-- **Python compatibility.** Keep code compatible with Python 3.10 and newer; see
-  `requires-python` in `pyproject.toml` and the CI matrix in
-  `.github/workflows/tests.yml` for the versions currently tested.
+- **Dependencies.** Prefer the standard library and existing project
+  dependencies before adding another dependency.
+- **Request model.** Use the models in `epo_ops.models` for document
+  identifiers, access tokens, and request objects.
+- **Middleware contract.** Preserve middleware request ordering and reverse
+  response ordering when adding or modifying middlewares.
+- **Errors.** Raise the existing exceptions from `epo_ops.exceptions` for query
+  errors and OPS quota conditions. Preserve `requests.HTTPError` behavior for
+  failed HTTP responses.
+- **Public API changes.** Update every in-repo consumer, README sections, and
+  affected documentation. Record externally visible changes in `CHANGELOG.md`.
+- **Python compatibility.** Avoid syntax and APIs newer than the oldest Python
+  version declared in `pyproject.toml` and tested by CI.
 
 ### Tests
 
-- Prefer integration tests over unit tests where applicable, and use the real
-  fixtures in `tests/conftest.py` instead of mocks. The shared fixtures boot
-  the selected databases and emulators once per session.
-- `tests/warehouse` is marked `integration` automatically and needs Docker.
-  `poe test-fast` skips that lane; `poe test` includes it.
-- Some connector tests need credentials. They read `OMNILOAD_TEST_*` variables
-  listed in `test.env.template` and skip when the variable is unset.
-- The suite runs under pytest-xdist with coverage by default. `poe test` passes
-  `--numprocesses auto`; use `-n0 --no-cov` only for a focused run.
-- Markers are `integration` and `odbc`. Add the marker when a test needs Docker,
-  external credentials, or an ODBC driver manager.
+- Tests live under `tests/` mirroring the package structure, with shared
+  fixtures in `tests/conftest.py` and helpers in `tests/helpers/`.
+- Most tests exercise the live EPO OPS service and use
+  `get_secrets_or_skip_tests` when credentials are needed. Do not hard-code
+  credentials in tests.
+- The test suite reads `OPS_KEY` and `OPS_SECRET` from the environment or `.env`.
+  CI supplies them from GitHub secrets.
+- `pyproject.toml` configures pytest with coverage reporting. `make test` uses
+  `pytest --lf`; use `make test-ci` or plain `pytest` for the full suite.
+- Keep tests deterministic and update fixtures when OPS response behavior
+  changes.
 
 ### Documentation
 
-- The documentation is written in MyST Markdown. It uses Sphinx for rendering
-  and Read the Docs for publishing.
-- For a new connector, add a page under
-  `docs/connect/{api,database,filesystem,format,stream}/` and link it from that
-  category's index. For features, add a page or section under `docs/feature`.
-- Verify documentation with `poe docs-html`. Run `poe docs-lint` for prose and
-  `poe docs-linkcheck` when changing links.
-- Do not hand-edit generated files under `docs/_build` or `dist`.
-- Do not forget to populate `docs/redirects/__init__.py` about all relocations
-  accordingly, when possible.
-- If you control a PR description and the patch touches documentation under
-  `docs/`, include a section like the following above `## References`:
-  ```markdown
-  ## Preview
-  - https://omniload--546.org.readthedocs.build/install/managed/aws-lambda.html
-  ```
-  The link points to the Read the Docs preview URL closest to the changed files
-  in `docs/` of that PR. Do not announce changes to `docs/changelog.md`.
+- Documentation is plain Markdown in `docs/` plus `README.md`.
+- Update `README.md` for user-facing API, feature, and configuration changes.
+- Update `docs/sandbox.md` for environment or test setup changes,
+  `docs/contributing.md` for contribution workflow changes, and
+  `docs/release.md` for release process changes.
+- Keep `CHANGELOG.md` current under `## In progress` for user-visible changes.
+- Do not hand-edit generated build artifacts under `dist/` or `build/`.
 
 ### Secrets
 
-- Never commit credentials or force-add ignored local files such as `test.env`
-  or `secrets.toml`.
-- Credential-backed tests and examples read `OMNILOAD_TEST_*` variables listed in
-  `test.env.template` and skip when the variable is unset unless they explicitly
-  require the service.
-- Check whether `.gitleaksignore` needs an update when adding fixtures or
-  examples. The check is not included in `poe lint` yet.
+- Never commit `.env` files, OPS credentials, or other secrets. `.env` is
+  gitignored; use `example.env` as a blueprint.
+- The sample credentials in `docs/sandbox.md` are invalidated examples; do not
+  replace them with real credentials.
+- CI maps `OPS_API_CONSUMER_KEY` and `OPS_API_CONSUMER_SECRET` secrets to
+  `OPS_KEY` and `OPS_SECRET`.
 
 ### Before Finishing
 
-- Run `poe lint` and the relevant tests. Match checks to the changed surface:
-  focused tests while iterating, `poe test-fast` for the Docker-free lane, and
-  `poe test` when integration behavior changes.
+- Run `make lint` and the relevant pytest tests. Use `make check` when the
+  changed surface warrants the full lint and test pass and OPS credentials are
+  available.
 - Do not default to the full suite or repeat a passing check; CI owns exhaustive
   coverage and the platform matrix.
-- Update documentation and `docs/changelog.md` when needed.
+- Update documentation and `CHANGELOG.md` when needed.
 
 
 
-[attrs]: https://github.com/python-attrs/attrs
-[cattrs]: https://github.com/python-attrs/cattrs
 [Conventional Commits]: https://www.conventionalcommits.org/en/v1.0.0/
-[dlt]: https://github.com/dlt-hub/dlt
-[dlt-filesystem]: https://github.com/dlt-contrib/dlt-filesystem
-[Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [PyPI]: https://pypi.org/
-[uv]: https://docs.astral.sh/uv/
-[Vale]: https://vale.sh/docs/install
-[Vale releases]: https://github.com/errata-ai/vale/releases
