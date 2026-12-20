@@ -83,10 +83,11 @@ Guidelines for any project.
   - GH-xxx
   ```
 - Add an entry to `CHANGELOG.md` under `## In progress` for features and
-  important user-visible changes. Use concise past-tense bullets, link related
-  GitHub issues when applicable, and credit external contributors with a
-  `Thanks, @handle.` note. Do not add entries for minor changes or
-  refactorings, but _do_ add entries for bugfixes.
+  important user-visible changes, adhering to the [Keep a Changelog]
+  conventions. Use concise past-tense bullets, link related GitHub issues when
+  applicable, and credit external contributors with a `Thanks, @handle.` note.
+  Do not add entries for minor changes or refactorings, but _do_ add entries
+  for bugfixes.
 
 ### Programming Anything
 
@@ -293,4 +294,5 @@ CHANGELOG.md                      Release notes
 
 
 [Conventional Commits]: https://www.conventionalcommits.org/en/v1.0.0/
+[Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [PyPI]: https://pypi.org/
