@@ -86,7 +86,11 @@ html_show_sourcelink = True
 # -- Intersphinx ----------------------------------------------------------
 
 intersphinx_mapping = {}
-linkcheck_ignore = []
+linkcheck_ignore = [
+    # EPO developer portal rejects automated link checks with HTTP 403.
+    r"https://developers\.epo\.org/user/register",
+    r"https://developers\.epo\.org/ops-v3-2/apis",
+]
 linkcheck_anchors_ignore_for_url = []
 
 # Retry a link a few times before declaring it broken.
