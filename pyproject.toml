@@ -74,6 +74,9 @@ test = [
 [project.urls]
 Homepage = "https://github.com/ip-tools/python-epo-ops-client"
 Download = "https://pypi.org/project/python-epo-ops-client/#files"
+Repository = "https://github.com/ip-tools/python-epo-ops-client"
+Changelog = "https://github.com/ip-tools/python-epo-ops-client/blob/main/CHANGELOG.md"
+Issues = "https://github.com/ip-tools/python-epo-ops-client/issues"
 
 [tool.setuptools]
 include-package-data = true
