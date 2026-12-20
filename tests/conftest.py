@@ -31,28 +31,28 @@ def module_cache(request):
     return mkcache(request)
 
 
-@pytest.fixture(scope="module")
-def module_throttler(request):
+@pytest.fixture(scope="session")
+def session_throttler(request):
     return mkthrottler(request)
 
 
 @pytest.fixture(scope="module")
-def default_client(request, module_throttler):
+def default_client(request, session_throttler):
     from epo_ops import Client
 
     ops_key, ops_secret = get_secrets_or_skip_tests()
 
-    return Client(ops_key, ops_secret, middlewares=[module_throttler])
+    return Client(ops_key, ops_secret, middlewares=[session_throttler])
 
 
 @pytest.fixture(scope="module")
-def cached_client(request, module_cache, module_throttler):
+def cached_client(request, module_cache, session_throttler):
     from epo_ops import Client
 
     ops_key, ops_secret = get_secrets_or_skip_tests()
 
     return Client(
-        ops_key, ops_secret, middlewares=[module_cache, module_throttler]
+        ops_key, ops_secret, middlewares=[module_cache, session_throttler]
     )
 
 
