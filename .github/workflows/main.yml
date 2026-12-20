@@ -54,11 +54,11 @@ jobs:
 
     - name: Run tests
       run: |
-        # Run live OPS search and bulk retrieval tests on one lane only.
+        # Run live OPS search, bulk retrieval, and throttling tests on one lane only.
         if [ "${{ matrix.python-version }}" = "3.15" ]; then
           make test-ci
         else
-          make test-ci PYTEST_ARGS="-k 'not search and not bulk'"
+          make test-ci PYTEST_ARGS="-k 'not search and not bulk and not throttl'"
         fi
 
     # https://github.com/codecov/codecov-action
