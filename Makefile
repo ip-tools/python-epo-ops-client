@@ -47,7 +47,7 @@ test: clean ## Run tests with virtualenv Python
 	pytest --lf
 
 test-ci: clean ## Run tests in CI environment with virtualenv Python
-	pytest
+	pytest $(PYTEST_ARGS)
 
 coverage: clean test-ci ## Check code coverage locally
 	coverage html

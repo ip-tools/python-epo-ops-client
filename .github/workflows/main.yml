@@ -54,7 +54,12 @@ jobs:
 
     - name: Run tests
       run: |
-        make test-ci
+        # Live OPS search tests share one search quota; run them on one lane.
+        if [ "${{ matrix.python-version }}" = "3.15" ]; then
+          make test-ci
+        else
+          make test-ci PYTEST_ARGS="-k 'not search'"
+        fi
 
     # https://github.com/codecov/codecov-action
     - name: Upload coverage results to Codecov
