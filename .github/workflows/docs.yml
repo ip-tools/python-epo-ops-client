@@ -37,11 +37,11 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: 'pip'
-          cache-dependency-path: 'docs/requirements.txt'
+          cache-dependency-path: 'pyproject.toml'
 
       - name: Install requirements
         run: |
-          python -m pip install -r docs/requirements.txt
+          python -m pip install --use-pep517 --prefer-binary --editable='.[docs]'
 
       - name: Build documentation
         # Fail on Sphinx warnings such as broken references and malformed toctrees.

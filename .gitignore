@@ -46,3 +46,6 @@ tests/throttle/sample
 
 # Virtualenvs
 .venv*
+
+# Documentation
+docs/_build
