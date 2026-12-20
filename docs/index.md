@@ -12,7 +12,7 @@ Services][ops] ("OPS") v3.2 API. It formats OPS requests, handles token
 authentication and renewal, throttles requests to respect OPS limits, and
 offers optional caching through a composable middleware stack.
 
-## Why python-epo-ops-client
+## What's inside
 
 ::::{grid} 1 2 2 3
 :gutter: 3
