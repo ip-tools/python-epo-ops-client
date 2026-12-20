@@ -8,7 +8,7 @@ from epo_ops.middlewares.throttle.storages import sqlite
 from epo_ops.models import Docdb
 
 from .helpers.api_helpers import (
-    assert_bulk_service_retrival_success,
+    assert_bulk_service_retrieval_success,
     assert_family_biblio_success,
     assert_family_legal_success,
     assert_family_success,
@@ -70,7 +70,7 @@ def test_published_data_search_with_range(cached_clients):
 
 
 def test_bulk_published_data_retrieval(all_clients):
-    assert_bulk_service_retrival_success(all_clients)
+    assert_bulk_service_retrieval_success(all_clients)
 
 
 def test_published_data_multiple_documents(monkeypatch):
