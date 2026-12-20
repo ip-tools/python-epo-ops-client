@@ -1,3 +1,4 @@
+from datetime import timedelta
 from itertools import product
 
 import pytest
@@ -91,6 +92,21 @@ def test_delay_no_history(storage):
     assert table_count(storage) == 0
     for s in SQLite.SERVICES:
         assert storage.delay_for(s) == 0
+
+
+def test_delay_prefers_latest_timestamp_for_equal_limits(storage):
+    old = now() - timedelta(seconds=10)
+    recent = now() - timedelta(seconds=1)
+    sql = (
+        "INSERT INTO throttle_history("
+        "timestamp, search_limit, search_retry_after"
+        ") VALUES (?, ?, ?)"
+    )
+    with storage.db:
+        storage.db.execute(sql, (old, 0, 10000))
+        storage.db.execute(sql, (recent, 0, 10000))
+
+    assert storage.delay_for("search") == pytest.approx(9.0, abs=0.1)
 
 
 def test_delay_expired_history(expired_throttle_history):

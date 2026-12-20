@@ -61,12 +61,12 @@ def test_published_data(all_clients):
     assert_published_data_success(all_clients)
 
 
-def test_published_data_search(all_clients):
-    assert_published_data_search_success(all_clients)
+def test_published_data_search(non_cached_clients):
+    assert_published_data_search_success(non_cached_clients)
 
 
-def test_published_data_search_with_range(all_clients):
-    assert_published_data_search_with_range_success(all_clients)
+def test_published_data_search_with_range(cached_clients):
+    assert_published_data_search_with_range_success(cached_clients)
 
 
 def test_bulk_published_data_retreval(all_clients):
@@ -99,12 +99,12 @@ def test_register(all_clients):
     assert_register_success(all_clients)
 
 
-def test_register_search(all_clients):
-    assert_register_search_success(all_clients)
+def test_register_search(non_cached_clients):
+    assert_register_search_success(non_cached_clients)
 
 
-def test_register_search_with_range(all_clients):
-    assert_register_search_with_range_success(all_clients)
+def test_register_search_with_range(cached_clients):
+    assert_register_search_with_range_success(cached_clients)
 
 
 def test_number_service(all_clients):

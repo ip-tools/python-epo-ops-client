@@ -121,9 +121,10 @@ class SQLite(Storage):
         _now = now()
         limit = "{0}_limit".format(service)
         self.prune()
-        sql = ("SELECT * FROM throttle_history ORDER BY {0} limit 1").format(
-            limit
-        )
+        sql = (
+            "SELECT * FROM throttle_history "
+            "ORDER BY {0} ASC, timestamp DESC LIMIT 1"
+        ).format(limit)
         with self.db:
             r = self.db.execute(sql).fetchone()
 
