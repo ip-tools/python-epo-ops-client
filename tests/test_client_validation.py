@@ -295,7 +295,10 @@ def test_constituents_only_allowed_for_biblio_and_equivalents(client, endpoint):
         )
 
 
-def test_endpoint_without_constituents_wins_over_endpoint_hint(client):
+@pytest.mark.parametrize("constituents", [["description"], "description", ""])
+def test_endpoint_without_constituents_wins_over_endpoint_hint(
+    client, constituents
+):
     with pytest.raises(
         InvalidConstituent,
         match="only supported for the 'biblio' and 'equivalents'",
@@ -304,10 +307,11 @@ def test_endpoint_without_constituents_wins_over_endpoint_hint(client):
             "publication",
             DOCDB,
             endpoint="description",
-            constituents=["description"],
+            constituents=constituents,
         )
 
     assert "is an endpoint, not a constituent" not in str(excinfo.value)
+    assert "did you mean" not in str(excinfo.value)
 
 
 @pytest.mark.parametrize(

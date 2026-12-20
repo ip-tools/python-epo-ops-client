@@ -294,13 +294,11 @@ class Validator(object):
             return None
 
         # Check the endpoint first. Otherwise endpoint="description" with
-        # constituents=["description"] gets the hint "pass it as
-        # endpoint='description'", which the caller already did. Other
-        # types fall through to the type checks in constituents().
-        if (
-            isinstance(constituents, (list, tuple))
-            and constituents
-            and endpoint not in CONSTITUENT_ENDPOINTS
+        # constituents=["description"] or constituents="description" gets
+        # a hint to pass it as endpoint='description', which the caller
+        # already did. An empty list or tuple adds no constituents.
+        if endpoint not in CONSTITUENT_ENDPOINTS and not (
+            isinstance(constituents, (list, tuple)) and not constituents
         ):
             raise exceptions.InvalidConstituent(
                 "constituents are only supported for the {0} endpoints; "
