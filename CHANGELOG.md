@@ -2,6 +2,11 @@
 
 ## In progress
 
+- Documentation: Restructured the documentation into a Sphinx and MyST
+  handbook with a Read the Docs configuration, installation, quickstart,
+  Python API, concept, contributing, contributor, and release pages, and a
+  refreshed README.
+
 ## 4.4.0 (2026-12-15)
 
 - Fixed the Dogpile cache middleware: the cache key now includes query

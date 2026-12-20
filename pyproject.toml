@@ -63,6 +63,19 @@ develop = [
   "twine<8",
   "wheel<1",
 ]
+docs = [
+  "furo",
+  "myst-parser[linkify]>=0.18,<6",
+  "roman-numerals-py<5",
+  "sphinx<10",
+  "sphinx-autobuild",
+  "sphinx-copybutton",
+  "sphinx-design-elements<1",
+  "sphinx-reredirects<2",
+  "sphinx-sitemap<3",
+  "sphinxcontrib-mermaid<3",
+  "sphinxext-opengraph<1",
+]
 test = [
   "pytest<10",
   "pytest-cache<2",
