@@ -293,12 +293,15 @@ class Validator(object):
         if constituents is None:
             return None
 
-        constituents = self.constituents(
-            constituents,
-            PUBLISHED_DATA_CONSTITUENTS,
-            PUBLISHED_DATA_SERVICE,
-        )
-        if constituents and endpoint not in CONSTITUENT_ENDPOINTS:
+        # Check the endpoint first. Otherwise endpoint="description" with
+        # constituents=["description"] gets the hint "pass it as
+        # endpoint='description'", which the caller already did. Other
+        # types fall through to the type checks in constituents().
+        if (
+            isinstance(constituents, (list, tuple))
+            and constituents
+            and endpoint not in CONSTITUENT_ENDPOINTS
+        ):
             raise exceptions.InvalidConstituent(
                 "constituents are only supported for the {0} endpoints; "
                 "endpoint {1!r} does not accept constituents.".format(
@@ -306,7 +309,11 @@ class Validator(object):
                     endpoint,
                 )
             )
-        return constituents
+        return self.constituents(
+            constituents,
+            PUBLISHED_DATA_CONSTITUENTS,
+            PUBLISHED_DATA_SERVICE,
+        )
 
     def image_request(self, path, page):
         """Validate an image path and page number and return the page."""
