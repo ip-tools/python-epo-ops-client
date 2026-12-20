@@ -59,6 +59,9 @@ html_title = "python-epo-ops-client"
 
 html_theme_options = {
     "sidebar_hide_name": False,
+    "source_repository": "https://github.com/ip-tools/python-epo-ops-client/",
+    "source_branch": "main",
+    "source_directory": "docs/",
     # https://github.com/pradyunsg/furo/blob/main/src/furo/assets/styles/variables/_colors.scss
 }
 
