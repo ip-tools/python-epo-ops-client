@@ -20,6 +20,13 @@ jobs:
 
     runs-on: ${{ matrix.os }}
 
+    # All lanes of all runs share one OPS key, so queue them repo-wide.
+    # `queue: max` keeps every pending lane instead of cancelling older ones.
+    concurrency:
+      group: live-ops
+      cancel-in-progress: false
+      queue: max
+
     strategy:
       fail-fast: false
       max-parallel: 1
