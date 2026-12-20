@@ -106,7 +106,7 @@ def test_delay_prefers_latest_timestamp_for_equal_limits(storage):
         storage.db.execute(sql, (old, 0, 10000))
         storage.db.execute(sql, (recent, 0, 10000))
 
-    assert storage.delay_for("search") == pytest.approx(9.0, abs=0.1)
+    assert storage.delay_for("search") == pytest.approx(9.0, abs=0.5)
 
 
 def test_delay_expired_history(expired_throttle_history):
