@@ -121,6 +121,8 @@ class SQLite(Storage):
         _now = now()
         limit = "{0}_limit".format(service)
         self.prune()
+        # Among rows tied on the lowest limit, use the newest one. An older
+        # tied row with a much larger retry-after could need a longer wait.
         sql = (
             "SELECT * FROM throttle_history "
             "ORDER BY {0} ASC, timestamp DESC LIMIT 1"

@@ -2,6 +2,11 @@
 
 ## In progress
 
+- Fixed the SQLite throttle storage: when several history rows share the
+  lowest limit for a service, `delay_for` now uses the newest row. Before, it
+  used whichever tied row SQLite returned first, so a stale row could make the
+  delay too short.
+
 ## 4.4.0 (2026-12-15)
 
 - Fixed the Dogpile cache middleware: the cache key now includes query
