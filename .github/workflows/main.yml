@@ -30,14 +30,14 @@ jobs:
     env:
       OS: ${{ matrix.os }}
       PYTHON: ${{ matrix.python-version }}
-      OPS_KEY: ${{ secrets.OPS_API_CONSUMER_KEY }}
-      OPS_SECRET: ${{ secrets.OPS_API_CONSUMER_SECRET }}
 
     name: Python ${{ matrix.python-version }} on OS ${{ matrix.os }}
     steps:
 
     - name: Acquire sources
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false
 
     - name: Set up Python
       uses: actions/setup-python@v7
@@ -49,9 +49,12 @@ jobs:
 
     - name: Setup project
       run: |
-        make install-develop
+        python -m pip install --use-pep517 --prefer-binary --editable='.[develop,test]'
 
     - name: Run tests
+      env:
+        OPS_KEY: ${{ secrets.OPS_API_CONSUMER_KEY }}
+        OPS_SECRET: ${{ secrets.OPS_API_CONSUMER_SECRET }}
       run: |
         make test-ci
 
