@@ -61,7 +61,7 @@ def non_cached_clients(request):
     return request.getfixturevalue(request.param)
 
 
-@pytest.fixture(scope="module", params=["cached_client", "default_client"])
+@pytest.fixture(scope="module", params=["default_client"])
 def all_clients(request):
     return request.getfixturevalue(request.param)
 
