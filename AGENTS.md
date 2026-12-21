@@ -154,46 +154,14 @@ handles OAuth token authentication and renewal, enforces throttling, and offers
 optional Dogpile caching through a `Client` object and a stack of middlewares.
 These guidelines apply to the whole repository.
 
-### Setup
-
-Create a Python environment and install the development, docs, and test extras:
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-make install-develop
-```
-
-Only live OPS tests require a working OPS account and an internet connection.
-Offline tests still run without credentials. Define `OPS_KEY` and `OPS_SECRET`
-in the environment or in a local `.env` file to run the live tests; see
-`example.env` and `docs/contribute/sandbox.md`. Credential-dependent tests skip
-via `get_secrets_or_skip_tests` in `tests/secrets.py` when credentials are
-unavailable.
-
 ### Commands
 
-Use the Makefile targets instead of ad-hoc invocations:
+Set up the environment as `docs/contribute/sandbox.md` describes. Use the
+Makefile targets instead of ad-hoc invocations: `make help` lists them, and
+`docs/contribute/index.md` explains the everyday ones. Live tests need OPS
+credentials; see [Tests](#tests).
 
-```sh
-make help             # list available targets
-make install-develop  # install editable package with develop, docs, and test extras
-make check            # run lint and pytest --lf (last failed tests)
-make check-ci         # run lint and the full pytest suite
-make lint             # run ruff checks and formatting checks
-make format           # format pyproject.toml and Python code
-make test             # run pytest --lf (last failed tests)
-make test-ci          # run the full pytest suite with configured coverage
-make coverage         # run full tests and open the HTML coverage report
-make docs-html        # build documentation with warnings as errors
-make docs-linkcheck   # check external links in documentation
-make docs-autobuild   # rebuild and serve documentation on change
-make release          # build and upload a release to PyPI (maintainers)
-make release-test     # build and upload a release to TestPyPI (maintainers)
-make sdist            # build a source distribution
-```
-
-Run a single test or module with pytest:
+Run a single test module with pytest:
 
 ```sh
 pytest tests/test_utils.py
@@ -251,8 +219,6 @@ CHANGELOG.md                      Release notes
 
 ### Guidelines
 
-- **Dependencies.** Prefer the standard library and existing project
-  dependencies before adding another dependency.
 - **Request model.** Use the models in `epo_ops.models` for document
   identifiers, access tokens, and request objects.
 - **Middleware contract.** Preserve middleware request ordering and reverse
@@ -262,7 +228,7 @@ CHANGELOG.md                      Release notes
   and is raised before any request is sent, never as a bare `ValueError`.
   Preserve `requests.HTTPError` behavior for failed HTTP responses.
 - **Public API changes.** Update every in-repo consumer, README sections, and
-  affected documentation. Record externally visible changes in `CHANGELOG.md`.
+  affected documentation.
 - **Python compatibility.** Avoid syntax and APIs newer than Python 3.6, the
   oldest version declared in `pyproject.toml` classifiers. CI does not catch
   violations, because no lane runs Python 3.6.
@@ -282,8 +248,9 @@ CHANGELOG.md                      Release notes
   `recording_client` fixture. It replaces the HTTP call with a recorder, so the
   tests make no network call.
 - Do not hard-code credentials in tests.
-- `pyproject.toml` configures pytest with coverage reporting. `make test` uses
-  `pytest --lf`; use `make test-ci` or plain `pytest` for the full suite.
+- `pyproject.toml` configures pytest with coverage reporting. `make test` reruns
+  the last failed tests, or the full suite when none failed; use `make test-ci`
+  or plain `pytest` for the full suite.
 - Keep tests deterministic and update fixtures when OPS response behavior
   changes.
 
@@ -297,7 +264,6 @@ CHANGELOG.md                      Release notes
 - Update `docs/contribute/sandbox.md` for environment or test setup changes,
   `docs/contribute/index.md` for contribution workflow changes, and
   `docs/contribute/release.md` for release process changes.
-- Keep `CHANGELOG.md` current under `## In progress` for user-visible changes.
 - Do not hand-edit generated build artifacts under `dist/`, `build/`, or
   `docs/_build/`.
 
@@ -320,7 +286,6 @@ CHANGELOG.md                      Release notes
   requests, CI cannot run credential-dependent live OPS tests because repository
   secrets are unavailable; run applicable live tests locally when credentials
   are available, or report that they were skipped.
-- Update documentation and `CHANGELOG.md` when needed.
 
 [Conventional Commits]: https://www.conventionalcommits.org/en/v1.0.0/
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
