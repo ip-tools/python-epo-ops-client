@@ -73,6 +73,9 @@ class Dogpile(Middleware):
 
     def process_request(self, env, url, data, **kwargs):
         key = self.generate_key(url, data, **kwargs)
+        # The HTTP method is absent when callers drive middlewares directly.
+        if env.get("method"):
+            key = "{0}|{1}".format(env["method"], key)
         env["cache-key"] = key
         response = self.region.get(key)
         if response != NO_VALUE:

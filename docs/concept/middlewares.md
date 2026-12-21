@@ -19,7 +19,8 @@ Each middleware subclasses `epo_ops.middlewares.Middleware` and implements
   response to use.
 
 The request environment is reset for every service request. Its defaults
-include `cache-key`, `from-cache`, `is-cached`, and `response`.
+include `cache-key`, `from-cache`, `is-cached`, `response`, and `method`, which
+holds the HTTP method (`GET` or `POST`) of the service request.
 
 ## Throttler
 
@@ -54,7 +55,8 @@ two weeks. It takes three optional arguments:
 - `region`: A configured dogpile.cache `Region`.
 - `kwargs_handlers`: Handlers that extract request elements for the cache key.
   By default the `X-OPS-Range` and `Range` headers, the `Accept` header, and
-  query parameters are included.
+  query parameters are included. The default `generate_key` also includes the
+  URL and request data, and `process_request` prefixes the HTTP method.
 - `http_status_codes`: HTTP status codes to cache. By default these are 200,
   404, 405, and 413. Do not add 400 or 403: the client would keep serving a
   cached expired-token error or quota error until the entry expires.
