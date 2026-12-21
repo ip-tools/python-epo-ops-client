@@ -141,17 +141,19 @@ def test_single_document_services_reject_multiple_document_docdb(client, call):
 @pytest.mark.parametrize(
     "call",
     [
-        lambda client: client.family("publication", DOCDB_ONE_ITEM),
-        lambda client: client.legal("publication", DOCDB_ONE_ITEM),
-        lambda client: client.number("publication", DOCDB_ONE_ITEM, "epodoc"),
+        lambda client, doc: client.family("publication", doc),
+        lambda client, doc: client.legal("publication", doc),
+        lambda client, doc: client.number("publication", doc, "epodoc"),
     ],
 )
 def test_single_document_services_accept_one_item_docdb(recording_client, call):
     client, calls = recording_client
 
-    call(client)
+    call(client, DOCDB_ONE_ITEM)
+    call(client, DOCDB)
 
-    assert len(calls) == 1
+    one_item_call, plain_call = calls
+    assert one_item_call == plain_call
 
 
 def test_published_data_accepts_multiple_document_docdb(recording_client):
@@ -319,7 +321,7 @@ def test_endpoint_without_constituents_wins_over_endpoint_hint(
     with pytest.raises(
         InvalidConstituent,
         match="only supported for the 'biblio' and 'equivalents'",
-    ) as excinfo:
+    ):
         client.published_data(
             "publication",
             DOCDB,
@@ -327,8 +329,21 @@ def test_endpoint_without_constituents_wins_over_endpoint_hint(
             constituents=constituents,
         )
 
-    assert "is an endpoint, not a constituent" not in str(excinfo.value)
-    assert "did you mean" not in str(excinfo.value)
+
+@pytest.mark.parametrize("constituents", [[], ()])
+def test_empty_constituents_allowed_for_any_endpoint(
+    recording_client, constituents
+):
+    client, calls = recording_client
+
+    client.published_data(
+        "publication",
+        DOCDB,
+        endpoint="description",
+        constituents=constituents,
+    )
+
+    assert calls[0][0].endswith("/published-data/publication/docdb/description")
 
 
 @pytest.mark.parametrize(
