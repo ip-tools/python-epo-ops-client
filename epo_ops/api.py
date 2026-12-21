@@ -368,7 +368,11 @@ class Client(object):
         ):
             return response
 
-        reasons = ("IndividualQuotaPerHour", "RegisteredQuotaPerWeek")
+        reasons = (
+            "IndividualQuotaPerHour",
+            "RegisteredQuotaPerWeek",
+            "ThrottlingControlQuota",
+        )
 
         rejection = response.headers["X-Rejection-Reason"]
 

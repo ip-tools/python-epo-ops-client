@@ -300,6 +300,7 @@ from requests.exceptions import HTTPError
 from epo_ops.exceptions import (
     IndividualQuotaPerHourExceeded,
     RegisteredQuotaPerWeekExceeded,
+    ThrottlingControlQuotaExceeded,
 )
 
 try:
@@ -311,14 +312,18 @@ except IndividualQuotaPerHourExceeded:
     print("Hourly OPS quota exceeded")
 except RegisteredQuotaPerWeekExceeded:
     print("Weekly OPS quota exceeded")
+except ThrottlingControlQuotaExceeded as exc:
+    status = exc.response.headers.get("X-Throttling-Control")
+    print(f"OPS is overloaded, retry later: {status}")
 except HTTPError as exc:
     print(f"OPS request failed: {exc}")
 ```
 
 Disable automatic status checks when you want to inspect responses yourself.
-Quota-related 403 responses still raise `IndividualQuotaPerHourExceeded` or
-`RegisteredQuotaPerWeekExceeded` even with `raise_for_status=False`, so catch
-those exceptions separately if OPS quota limits may be reached:
+Quota-related 403 responses still raise `IndividualQuotaPerHourExceeded`,
+`RegisteredQuotaPerWeekExceeded`, or `ThrottlingControlQuotaExceeded` even with
+`raise_for_status=False`, so catch those exceptions separately if OPS quota
+limits may be reached:
 
 ```python
 client = epo_ops.Client(

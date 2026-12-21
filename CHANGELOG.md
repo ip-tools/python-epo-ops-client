@@ -2,6 +2,11 @@
 
 ## In progress
 
+- Added `ThrottlingControlQuotaExceeded`, raised when OPS rejects a request
+  with `X-Rejection-Reason: ThrottlingControlQuota`. It subclasses
+  `requests.HTTPError`, so existing `except HTTPError` code keeps working. See
+  [#212](https://github.com/ip-tools/python-epo-ops-client/issues/212).
+
 - Added a Sphinx documentation site on Read the Docs, linked as the
   Documentation project URL.
 

@@ -77,6 +77,8 @@ OPS quota responses raise specific subclasses from `epo_ops.exceptions`:
 
 - `IndividualQuotaPerHourExceeded`
 - `RegisteredQuotaPerWeekExceeded`
+- `ThrottlingControlQuotaExceeded`, a temporary rejection while OPS is
+  overloaded. Back off and retry.
 
 The client automatically renews an expired access token and retries the
 request. The number service raises

@@ -5,6 +5,7 @@ from pytest import raises
 from epo_ops.exceptions import (
     IndividualQuotaPerHourExceeded,
     RegisteredQuotaPerWeekExceeded,
+    ThrottlingControlQuotaExceeded,
 )
 from epo_ops.models import Docdb
 
@@ -13,7 +14,8 @@ from epo_ops.models import Docdb
 def ops_backend_with_quota_exceeded():
     """
     Emulate an OPS backend, which returns responses on the corresponding
-    endpoints that the per-hour and per-week service quotas have been exceeded.
+    endpoints that the per-hour and per-week service quotas have been exceeded,
+    or that throttling control has suspended the service for this client.
     """
     token = responses.Response(
         responses.POST,
@@ -44,7 +46,18 @@ def ops_backend_with_quota_exceeded():
         },
         body="<error><code>403</code><message>This request has been rejected due to the violation of Fair Use policy</message><moreInfo>http://www.epo.org/searching/free/espacenet/fair-use.html</moreInfo></error>",
     )
-    for response in [token, per_hour, per_week]:
+    throttling_control = responses.Response(
+        responses.POST,
+        url="https://ops.epo.org/3.2/rest-services/throttling-control-exceeded/publication/docdb/biblio",
+        status=403,
+        headers={
+            "X-Rejection-Reason": "ThrottlingControlQuota",
+            "X-Throttling-Control": "overloaded (images=green:50, inpadoc=green:30, other=green:1000, retrieval=black:0, search=black:0)",
+            "Content-Type": "application/xml",
+        },
+        body="<fault><code>CLIENT.RobotDetected</code><message>The server is at the moment too busy to serve robots. Please try again later</message></fault>",
+    )
+    for response in [token, per_hour, per_week, throttling_control]:
         responses.add(response)
 
 
@@ -61,6 +74,7 @@ def test_mock_quota_exceeded(
     errors = {
         "individual-per-hour-exceeded": IndividualQuotaPerHourExceeded,
         "registered-per-week-exceeded": RegisteredQuotaPerWeekExceeded,
+        "throttling-control-exceeded": ThrottlingControlQuotaExceeded,
     }
 
     for path, exception_class in errors.items():

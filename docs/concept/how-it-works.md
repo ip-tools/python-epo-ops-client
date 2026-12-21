@@ -46,7 +46,15 @@ rejection reason header. The client converts those responses into
 `IndividualQuotaPerHourExceeded` and `RegisteredQuotaPerWeekExceeded`, both
 subclasses of `requests.HTTPError` defined in `epo_ops.exceptions`.
 
-Quota exceptions are raised even when `raise_for_status` is false, because the
+OPS also rejects requests with the reason `ThrottlingControlQuota` when it is
+overloaded. Its `X-Throttling-Control` header then marks the affected services
+black, which means suspended for this client. The client raises
+`ThrottlingControlQuotaExceeded`, another `requests.HTTPError` subclass. Unlike
+the two quota limits, this rejection is temporary: back off and retry. The
+`Throttler` middleware records the `X-Throttling-Control` header before the
+exception is raised, so its next request waits for the suspension to end.
+
+Quota and throttling exceptions are raised even when `raise_for_status` is false, because the
 quota check runs before that flag is consulted.
 
 All other non-success responses raise `requests.HTTPError` when
