@@ -301,8 +301,8 @@ class Validator(object):
         # constituents=["description"] or constituents="description" gets
         # a hint to pass it as endpoint='description', which the caller
         # already did. An empty list or tuple adds no constituents.
-        if endpoint not in CONSTITUENT_ENDPOINTS and not (
-            isinstance(constituents, (list, tuple)) and not constituents
+        if endpoint not in CONSTITUENT_ENDPOINTS and not _is_empty_sequence(
+            constituents
         ):
             raise exceptions.InvalidConstituent(
                 "constituents are only supported for the {0} endpoints; "
@@ -391,3 +391,8 @@ class Validator(object):
 
 # Shared, stateless validator instance used by Client.
 VALIDATOR = Validator()
+
+
+def _is_empty_sequence(constituents):
+    """Return True for an empty list or tuple, which adds no constituents."""
+    return isinstance(constituents, (list, tuple)) and not constituents
