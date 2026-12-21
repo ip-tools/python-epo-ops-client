@@ -32,6 +32,8 @@ jobs:
     env:
       OS: ${{ matrix.os }}
       PYTHON: ${{ matrix.python-version }}
+      OPS_KEY: ${{ secrets.OPS_API_CONSUMER_KEY }}
+      OPS_SECRET: ${{ secrets.OPS_API_CONSUMER_SECRET }}
 
     name: Python ${{ matrix.python-version }} on OS ${{ matrix.os }}
     steps:
@@ -51,12 +53,9 @@ jobs:
 
     - name: Setup project
       run: |
-        python -m pip install --use-pep517 --prefer-binary --editable='.[develop,test]'
+        make install-develop
 
     - name: Run tests
-      env:
-        OPS_KEY: ${{ secrets.OPS_API_CONSUMER_KEY }}
-        OPS_SECRET: ${{ secrets.OPS_API_CONSUMER_SECRET }}
       run: |
         make test-ci
 
