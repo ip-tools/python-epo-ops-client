@@ -162,11 +162,12 @@ source .venv/bin/activate
 make install-develop
 ```
 
-Running the software tests requires a working OPS account and an internet
-connection. Define `OPS_KEY` and `OPS_SECRET` in the environment or in a local
-`.env` file; see `example.env` and `docs/contribute/sandbox.md`.
-Credential-dependent tests skip when credentials are unavailable via
-`get_secrets_or_skip_tests` in `tests/secrets.py`.
+Only live OPS tests require a working OPS account and an internet connection.
+Offline tests still run without credentials. Define `OPS_KEY` and `OPS_SECRET`
+in the environment or in a local `.env` file to run the live tests; see
+`example.env` and `docs/contribute/sandbox.md`. Credential-dependent tests skip
+via `get_secrets_or_skip_tests` in `tests/secrets.py` when credentials are
+unavailable.
 
 ### Commands
 
