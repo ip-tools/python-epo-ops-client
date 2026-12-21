@@ -195,8 +195,11 @@ Run a single test or module with pytest:
 
 ```sh
 pytest tests/test_utils.py
-pytest tests/test_api.py -k api
+pytest tests/test_models.py
 ```
+
+Both modules run offline. `tests/test_api.py` mixes offline and live tests, so
+running it with credentials in `.env` spends OPS quota.
 
 ### Repository layout
 
@@ -235,9 +238,9 @@ CHANGELOG.md                      Release notes
   `raise_for_status` defaults to true and can be disabled on the client.
 - Package metadata and dependencies live in `pyproject.toml`, with dynamic
   versioning handled by `versioningit`.
-- Keep code compatible with Python 3.6, the oldest Python version declared in
-  `pyproject.toml` classifiers; the CI matrix in `.github/workflows/main.yml`
-  currently tests Python 3.8 and 3.15.
+- The CI matrix in `.github/workflows/main.yml` runs the full suite on Python
+  3.8 and 3.15. Only the 3.15 lane receives OPS credentials and runs the live
+  tests; the live tests skip on 3.8. No CI lane tests Python 3.6.
 
 ### Guidelines
 
@@ -253,17 +256,21 @@ CHANGELOG.md                      Release notes
 - **Public API changes.** Update every in-repo consumer, README sections, and
   affected documentation. Record externally visible changes in `CHANGELOG.md`.
 - **Python compatibility.** Avoid syntax and APIs newer than Python 3.6, the
-  oldest version declared in `pyproject.toml` classifiers.
+  oldest version declared in `pyproject.toml` classifiers. CI does not catch
+  violations, because no lane runs Python 3.6.
 
 ### Tests
 
-- Tests live under `tests/` mirroring the package structure, with shared
-  fixtures in `tests/conftest.py` and helpers in `tests/helpers/`.
-- Most tests exercise the live EPO OPS service and use
-  `get_secrets_or_skip_tests` when credentials are needed. Do not hard-code
-  credentials in tests.
-- The test suite reads `OPS_KEY` and `OPS_SECRET` from the environment or `.env`.
-  CI supplies them from GitHub secrets.
+- Tests are flat `tests/test_*.py` modules, except `tests/middlewares/`, which
+  mirrors `epo_ops/middlewares/`. Shared fixtures live in `tests/conftest.py`
+  and helpers in `tests/helpers/`.
+- Live tests use the `default_client`, `cached_client`, or `clients` fixtures.
+  These call `get_secrets_or_skip_tests`, read `OPS_KEY` and `OPS_SECRET` from
+  the environment or `.env`, and spend OPS quota. They skip without credentials.
+- Offline tests use the `offline_client` or `offline_cached_client` fixtures,
+  which carry dummy credentials, and mock HTTP with `responses`. Prefer offline
+  tests for new behavior.
+- Do not hard-code credentials in tests.
 - `pyproject.toml` configures pytest with coverage reporting. `make test` uses
   `pytest --lf`; use `make test-ci` or plain `pytest` for the full suite.
 - Keep tests deterministic and update fixtures when OPS response behavior
@@ -290,13 +297,14 @@ CHANGELOG.md                      Release notes
 - The sample credentials in `docs/contribute/sandbox.md` are invalidated
   examples; do not replace them with real credentials.
 - CI maps `OPS_API_CONSUMER_KEY` and `OPS_API_CONSUMER_SECRET` secrets to
-  `OPS_KEY` and `OPS_SECRET`.
+  `OPS_KEY` and `OPS_SECRET` on the live Python 3.15 lane only.
 
 ### Before Finishing
 
-- Run `make lint` and the relevant pytest tests. Use `make check-ci` when the
-  changed surface warrants a full lint and test pass and OPS credentials are
-  available.
+- Run `make lint` and the relevant offline tests. Run live tests only when the
+  change touches OPS requests or responses, because they spend OPS quota. Use
+  `make check-ci` when the changed surface warrants a full lint and test pass
+  and OPS credentials are available.
 - Do not default to the full suite or repeat a passing check. For fork pull
   requests, CI cannot run credential-dependent live OPS tests because repository
   secrets are unavailable; run applicable live tests locally when credentials
