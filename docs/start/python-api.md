@@ -71,6 +71,14 @@ Dates use the `YYYYMMDD` format when provided. Invalid dates raise
 
 ## Responses and errors
 
+Invalid arguments are rejected before a request is sent. For example, passing
+an `Original` document to a service other than `number()` raises
+`epo_ops.exceptions.InvalidInput`, while passing an endpoint name such as
+`"description"` in `constituents` raises
+`epo_ops.exceptions.InvalidConstituent` with a hint to use the `endpoint`
+argument instead. The accepted endpoints and constituents mirror the OPS v3.2
+documentation; new OPS values require a library update.
+
 Service methods return `requests.Response` objects. When `raise_for_status` is
 enabled, the client raises `requests.HTTPError` for non-success responses.
 OPS quota responses raise specific subclasses from `epo_ops.exceptions`:
