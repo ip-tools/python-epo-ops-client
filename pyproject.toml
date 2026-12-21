@@ -64,15 +64,14 @@ develop = [
   "wheel<1",
 ]
 docs = [
-  "furo",
+  "furo<2027",
   "myst-parser[linkify]>=0.18,<6",
   "sphinx<10",
-  "sphinx-autobuild",
-  "sphinx-copybutton",
-  "sphinx-design-elements<1",
+  "sphinx-autobuild<2027",
+  "sphinx-copybutton<1",
+  "sphinx-design<1",
   "sphinx-reredirects<2",
   "sphinx-sitemap<3",
-  "sphinxcontrib-mermaid<3",
   "sphinxext-opengraph<1",
 ]
 test = [
