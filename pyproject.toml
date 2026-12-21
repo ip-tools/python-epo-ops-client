@@ -63,6 +63,17 @@ develop = [
   "twine<8",
   "wheel<1",
 ]
+docs = [
+  "furo<2027",
+  "myst-parser[linkify]>=0.18,<6",
+  "sphinx<10",
+  "sphinx-autobuild<2027",
+  "sphinx-copybutton<1",
+  "sphinx-design<1",
+  "sphinx-reredirects<2",
+  "sphinx-sitemap<3",
+  "sphinxext-opengraph<1",
+]
 test = [
   "pytest<10",
   "pytest-cache<2",
@@ -73,6 +84,7 @@ test = [
 
 [project.urls]
 Homepage = "https://github.com/ip-tools/python-epo-ops-client"
+Documentation = "https://python-epo-ops-client.readthedocs.io/"
 Download = "https://pypi.org/project/python-epo-ops-client/#files"
 Repository = "https://github.com/ip-tools/python-epo-ops-client"
 Changelog = "https://github.com/ip-tools/python-epo-ops-client/blob/main/CHANGELOG.md"
