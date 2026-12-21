@@ -56,7 +56,7 @@ def issue_request(client):
 # Tests
 @responses.activate
 def test_mock_quota_exceeded(
-    ops_backend_with_quota_exceeded, all_clients, monkeypatch
+    ops_backend_with_quota_exceeded, offline_client, monkeypatch
 ):
     errors = {
         "individual-per-hour-exceeded": IndividualQuotaPerHourExceeded,
@@ -64,6 +64,6 @@ def test_mock_quota_exceeded(
     }
 
     for path, exception_class in errors.items():
-        monkeypatch.setattr(all_clients, "__published_data_path__", path)
+        monkeypatch.setattr(offline_client, "__published_data_path__", path)
         with raises(exception_class):
-            issue_request(all_clients)
+            issue_request(offline_client)

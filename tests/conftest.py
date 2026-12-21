@@ -1,6 +1,7 @@
 import pytest
 
 from .helpers import mkcache, mksqlite, mkthrottler
+from .helpers.ops_report import pytest_runtest_makereport  # noqa: F401
 from .secrets import get_secrets_or_skip_tests
 
 
@@ -71,16 +72,21 @@ def clients(request):
     return request.getfixturevalue(request.param)
 
 
-@pytest.fixture(scope="module", params=["default_client"])
-def non_cached_clients(request):
-    return request.getfixturevalue(request.param)
+@pytest.fixture
+def offline_client(request):
+    """A client with dummy credentials, for tests that never reach live OPS."""
+    from epo_ops import Client
+
+    return Client("key", "secret", middlewares=[mkthrottler(request)])
 
 
-@pytest.fixture(scope="module", params=["cached_client"])
-def cached_clients(request):
-    return request.getfixturevalue(request.param)
+@pytest.fixture
+def offline_cached_client(request):
+    """Like offline_client, with a fresh Dogpile cache in front."""
+    from epo_ops import Client
 
-
-@pytest.fixture(scope="module", params=["cached_client", "default_client"])
-def all_clients(request):
-    return request.getfixturevalue(request.param)
+    return Client(
+        "key",
+        "secret",
+        middlewares=[mkcache(request), mkthrottler(request)],
+    )
