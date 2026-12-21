@@ -6,6 +6,9 @@ Read and follow the vendored [`general` agent skill](.agents/skills/general/SKIL
 before working in this repository. It is synced from
 [`metagestalt/glim`](https://github.com/metagestalt/glim/blob/main/skills/general/SKILL.md).
 
+The rest of this file is specific to this repository and takes precedence over
+the skill. Record project conventions here, and change the skill upstream.
+
 ## Project
 
 python-epo-ops-client is an Apache-2.0 Python client library for the European
@@ -45,6 +48,7 @@ epo_ops/middlewares/cache/dogpile/ Optional Dogpile cache middleware
 epo_ops/middlewares/throttle/     Throttler middleware, throttle helpers, and SQLite storage
 tests/                            Pytest suite and shared fixtures
 tests/helpers/                    Test helper functions and factories
+.agents/skills/                   Vendored agent skills
 docs/                             Sphinx documentation: handbook pages, contributor guides, and backlog
 .github/workflows/                CI test and PyPI release workflows
 CHANGELOG.md                      Release notes
@@ -92,6 +96,19 @@ CHANGELOG.md                      Release notes
 - **Python compatibility.** Avoid syntax and APIs newer than Python 3.6, the
   oldest version declared in `pyproject.toml` classifiers. CI does not catch
   violations, because no lane runs Python 3.6.
+- **Code style.** Match the surrounding code. Use dataclasses only once the
+  oldest supported Python has them (3.7 and later); until then use plain
+  classes, as the existing models do.
+- **Environment.** Work in the activated `.venv` with `make install-develop`,
+  as `docs/contribute/sandbox.md` describes, instead of `uv run`.
+- **Commits.** Scopes name the touched area, such as `api`, `models`,
+  `middleware`, `throttle`, `cache`, `docs`, or `project`. Release commits are
+  the exception to conventional commits: they use `Release vX.Y.Z`. Keep the PR
+  number that GitHub appends to a squash commit's subject.
+- **Changelog.** Add entries under `## In progress` in `CHANGELOG.md`. Use
+  concise past-tense bullets without an area prefix or sorting. Link related
+  GitHub issues, and credit external contributors with a `Thanks, @handle.`
+  note.
 
 ### Tests
 
@@ -146,7 +163,3 @@ CHANGELOG.md                      Release notes
   requests, CI cannot run credential-dependent live OPS tests because repository
   secrets are unavailable; run applicable live tests locally when credentials
   are available, or report that they were skipped.
-
-[Conventional Commits]: https://www.conventionalcommits.org/en/v1.0.0/
-[Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
-[PyPI]: https://pypi.org/
