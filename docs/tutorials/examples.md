@@ -93,10 +93,12 @@ claims = client.published_data(
 ```
 
 Other `published_data` endpoints include `"abstract"`, `"equivalents"`,
-`"fulltext"`, and `"images"`:
+`"fulltext"`, and `"images"`. The `fulltext` endpoint is an inquiry that reports
+which claims and descriptions are available; use `"description"` or `"claims"`
+to retrieve the text:
 
 ```python
-fulltext = client.published_data(
+fulltext_inquiry = client.published_data(
     reference_type="publication",
     input=Docdb("1000000", "EP", "A1"),
     endpoint="fulltext",

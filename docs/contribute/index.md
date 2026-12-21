@@ -8,15 +8,22 @@ or propose features in the [issue tracker][Issues], pick an item from the
 
 ## Development environment
 
-Clone the repository and install the package into a virtual environment with
-the development, documentation, and test extras:
+Fork the repository on GitHub, then clone your fork and install the package
+into a virtual environment with the development, documentation, and test
+extras:
 
 ```shell
-git clone https://github.com/ip-tools/python-epo-ops-client
+git clone git@github.com:<your-name>/python-epo-ops-client.git
 cd python-epo-ops-client
 python3 -m venv .venv
 source .venv/bin/activate
 make install-develop
+```
+
+Create a branch for local development:
+
+```shell
+git switch -c <branchname>
 ```
 
 See the {ref}`development sandbox <development-sandbox>` for OPS account setup,
@@ -72,7 +79,16 @@ python-epo-ops-client.
 
 ## Pull request guidelines
 
-Before submitting a pull request, check that it meets these guidelines:
+When your changes are ready, commit them and push your branch to your fork:
+
+```shell
+git add .
+git commit -m "A detailed description of your changes."
+git push origin <branchname>
+```
+
+Submit a pull request through the GitHub website. Before submitting a pull
+request, check that it meets these guidelines:
 
 1. The pull request includes tests for behavior changes.
 2. If the pull request adds functionality, update the documentation.

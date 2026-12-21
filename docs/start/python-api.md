@@ -49,9 +49,10 @@ the OPS service supports it. `published_data` endpoints include `"biblio"`,
 
 Image retrieval uses a two-step process. First request the entry with
 `published_data(..., endpoint="images")` to obtain the image path, then call
-`client.image(path=...)` with that path. Fulltext needs only one call:
-`published_data(..., endpoint="fulltext")`, or `"description"` or `"claims"`
-for a single section.
+`client.image(path=...)` with that path. Fulltext retrieval also uses two steps.
+First request `published_data(..., endpoint="fulltext")` to discover which
+claims and descriptions are available, then request `endpoint="description"` or
+`endpoint="claims"` to retrieve the text.
 
 ## Identifier models
 
