@@ -1,13 +1,40 @@
+<div align="center">
+
 # python-epo-ops-client
+
+<p>Python client for EPO OPS, the European Patent Office's Open Patent Services API.</p>
 
 [![PyPI](https://img.shields.io/pypi/v/python-epo-ops-client)](https://pypi.org/project/python-epo-ops-client/)
 [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/python-epo-ops-client)](https://pypi.org/project/python-epo-ops-client/)
 [![GHA](https://github.com/ip-tools/python-epo-ops-client/actions/workflows/main.yml/badge.svg)](https://github.com/ip-tools/python-epo-ops-client/actions/workflows/main.yml)
 [![Codecov](https://codecov.io/gh/ip-tools/python-epo-ops-client/branch/main/graph/badge.svg)](https://codecov.io/gh/ip-tools/python-epo-ops-client)
+[![Documentation](https://readthedocs.org/projects/python-epo-ops-client/badge/?version=latest)](https://python-epo-ops-client.readthedocs.io/en/latest/?badge=latest)
+
+</div>
+
+## About
 
 python-epo-ops-client is an [Apache2 licensed][apache license] client library
 for accessing the [European Patent Office][epo]'s ("EPO") [Open Patent
 Services][ops] ("OPS") v3.2 (based on [v1.3.16 of the reference guide][ops guide]).
+
+It formats requests properly, bubbles up quota problems as HTTP errors, handles
+token authentication and renewals automatically, throttles requests according
+to OPS rules, and offers optional caching through middleware.
+
+## Install
+
+```shell
+pip install python-epo-ops-client
+```
+
+For development, clone the repository and install the development,
+documentation, and test extras as described in the
+[contributing documentation].
+
+## Synopsis
+
+### Client
 
 ```python
 import epo_ops
@@ -26,129 +53,19 @@ response = client.published_data(
     # optional, list of constituents
     constituents=[],
 )
-
-# Retrieve description.
-response = client.published_data(
-    reference_type="publication",
-    input=epo_ops.models.Docdb("1000000", "EP", "A1"),
-    endpoint="description",
-)
-
-# Retrieve claims.
-response = client.published_data(
-    reference_type="publication",
-    input=epo_ops.models.Docdb("1000000", "EP", "A1"),
-    endpoint="claims",
-)
 ```
 
----
-
-## Features
-
-`python-epo-ops-client` abstracts away the complexities of accessing EPO OPS:
-
-- Format the requests properly
-- Reject invalid arguments before a request is sent
-- Bubble up quota problems as proper HTTP errors
-- Handle token authentication and renewals automatically
-- Handle throttling properly
-- Add optional caching to minimize impact on the OPS servers
-
-There are two main layers to `python-epo-ops-client`: Client and Middleware.
-
-### Client
-
-The Client contains all the formatting and token handling logic and is what
-you'll interact with mostly.
-
-When you issue a request, the response is a [requests.Response][] object. If
-`response.status_code != 200` then a `requests.HTTPError` exception will be
-raised — it's your responsibility to handle those exceptions if you want to.
-This default can be disabled by passing `raise_for_status=False` when
-constructing the client. The one case that's handled is when the access token
-has expired: in this case, the client will automatically handle the HTTP 400
-status and renew the token.
-
-Note that the Client does not attempt to interpret the data supplied by OPS, so
-it's your responsibility to parse the XML or JSON payload for your own purpose.
-
-Invalid arguments are rejected before a request is sent. For example, passing
-an `Original` document to a service other than `number()` raises
-`epo_ops.exceptions.InvalidInput`, while passing an endpoint name such as
-`"description"` in `constituents` raises
-`epo_ops.exceptions.InvalidConstituent` with a hint to use the `endpoint`
-argument instead. The accepted endpoints and constituents mirror the OPS v3.2
-documentation; new OPS values require a library update.
-
-The following custom exceptions are raised for cases when OPS quotas are
-exceeded, they are all in the `epo_ops.exceptions` module and are subclasses of
-`requests.HTTPError`, and therefore offer the same behaviors:
-
-- IndividualQuotaPerHourExceeded
-- RegisteredQuotaPerWeekExceeded
-
-Again, it's up to you to parse the response and decide what to do.
-
-Currently the Client knows how to issue request for the following services:
-
-| Client method                                                                 | API end point         | throttle  |
-| ----------------------------------------------------------------------------- | --------------------- | --------- |
-| `family(reference_type, input, endpoint=None, constituents=None)`             | family                | inpadoc   |
-| `image(path, range=1, extension='tiff')`                                      | published-data/images | images    |
-| `legal(reference_type, input)`                                                | legal                 | other     |
-| `number(reference_type, input, output_format)`                                | number-service        | other     |
-| `published_data(reference_type, input, endpoint='biblio', constituents=None)` | published-data        | retrieval |
-| `published_data_search(cql, range_begin=1, range_end=25, constituents=None)`  | published-data/search | search    |
-| `register(reference_type, input, constituents=['biblio'])`                    | register              | other     |
-| `register_search(cql, range_begin=1, range_end=25)`                           | register/search       | other     |
-
-Bulk operations can be achieved with the `published_data` input field. For
-DOCDB identifiers, prefer constructing a `Docdb` model from a list of
-`(number, country_code, kind_code[, date])` tuples:
-
-```python
-response = client.published_data(
-    reference_type="publication",
-    input=epo_ops.models.Docdb(
-        [
-            ("1000000", "EP", "A1"),
-            ("1000001", "EP", "A1"),
-        ]
-    ),
-)
-```
-
-For Epodoc identifiers, pass a plain list of `Epodoc` models to the
-`published_data` input field.
-
-The other document services (`family`, `legal`, `number`, and `register`)
-accept only a single document.
-
-See the [OPS guide][] or use the [Developer's Area][] for more information on
-how to use each service.
-
-Please submit pull requests for the following services by enhancing the
-`epo_ops.api.Client` class:
-
-- Legal service
+Service methods return `requests.Response` objects. By default, non-success
+responses raise `requests.HTTPError`, and OPS quota errors raise specific
+subclasses from `epo_ops.exceptions`. Pass `raise_for_status=False` to inspect
+status codes yourself.
 
 ### Middleware
 
-All requests and responses are passed through each middleware object listed in
-`client.middlewares`. Requests are processed in the order listed, and responses
-are processed in the _reverse_ order.
-
-Each middleware should subclass `middlewares.Middleware` and implement the
-`process_request` and `process_response` methods.
-
-There are two middleware classes out of the box: Throttler and Dogpile.
-Throttler is in charge of the OPS throttling rules and will delay requests
-accordingly. Dogpile is an optional cache which will cache all HTTP status 200,
-404, 405, and 413 responses.
-
-By default, only the Throttler middleware is enabled, if you want to enable
-caching:
+Requests and responses pass through each middleware listed in
+`client.middlewares`. Requests are processed in order and responses in reverse
+order. Enable caching by placing the Dogpile middleware before the default
+Throttler:
 
 ```python
 import epo_ops
@@ -164,60 +81,46 @@ client = epo_ops.Client(
 )
 ```
 
-You'll also need to install caching dependencies in your projects, such as `pip install dogpile.cache`.
+## Handbook
 
-_Note that caching middleware should be first in most cases._
+Please visit the [quickstart documentation], or explore the
+[Python API reference], [concept pages], and [contributing documentation].
 
-#### Dogpile
+- [Installation](https://python-epo-ops-client.readthedocs.io/start/install.html)
+- [Quickstart](https://python-epo-ops-client.readthedocs.io/start/quickstart.html)
+- [Python API](https://python-epo-ops-client.readthedocs.io/start/python-api.html)
+- [How it works](https://python-epo-ops-client.readthedocs.io/concept/how-it-works.html)
+- [Middlewares](https://python-epo-ops-client.readthedocs.io/concept/middlewares.html)
+- [Client method examples](https://python-epo-ops-client.readthedocs.io/tutorials/examples.html)
+- [Changelog](https://python-epo-ops-client.readthedocs.io/changelog.html)
 
-Dogpile is based on (surprise) [dogpile.cache][]. By default it is instantiated
-with a DBMBackend region with timeout of 2 weeks.
+## Project
 
-Dogpile takes three optional instantiation parameters:
+### Contribute
 
-- `region`: You can pass whatever valid [dogpile.cache Region][] you want to
-  backend the cache
-- `kwargs_handlers`: A list of keyword argument handlers, which it will use to
-  process the kwargs passed to the request object in order to extract elements
-  for generating the cache key. By default, the range request headers, the
-  `Accept` header, and the query parameters (e.g. the page number of an image
-  request) are part of the cache key.
-- `http_status_codes`: A list of HTTP status codes that you would like to have
-  cached. By default 200, 404, 405, and 413 responses are cached. Do not add
-  400 or 403: the client would keep serving a cached expired-token error or
-  quota error until the entry expires.
+Contributions are very much welcome. Please visit the
+[contributing documentation] to learn how to set up a development environment
+on your workstation and submit patches, or create a [ticket][Issues] to report a
+bug or propose a feature.
 
-**Note**: dogpile.cache is not installed by default, if you want to use it, `pip install dogpile.cache` in your project.
+### License
 
-#### Throttler
+The project is licensed under the Apache License 2.0, see the [LICENSE] file
+for details.
 
-Throttler contains all the logic for handling different throttling scenarios.
-Since OPS throttling is based on a one minute rolling window, we must persist
-historical (at least for the past minute) throtting data in order to know what
-the proper request frequency is. Each Throttler must be instantiated with a
-Storage object.
+### Acknowledgements
 
-##### Storage
-
-The Storage object is responsible for:
-
-1.  Knowing how to update the historical record with each request
-    (`Storage.update()`), making sure to observe the one minute rolling window
-    rule.
-2.  Calculating how long to wait before issuing the next request
-    (`Storage.delay_for()`).
-
-Currently the only Storage backend provided is SQLite, but you can easily write
-your own Storage backend (such as file, Redis, etc.). To use a custom Storage
-type, just pass the Storage object when you're instantiating a Throttler object.
-See `epo_ops.middlewares.throttle.storages.Storage` for more implementation
-details.
+This project would not have been possible without the amazing work by the
+authors and contributors to the EPO OPS API documentation and the Python
+requests ecosystem, turtles all the way down. Kudos.
 
 [apache license]: http://www.apache.org/licenses/LICENSE-2.0
-[developer's area]: https://developers.epo.org/ops-v3-2/apis
-[dogpile.cache region]: https://dogpilecache.sqlalchemy.org/en/latest/api.html#module-dogpile.cache.region
-[dogpile.cache]: https://github.com/sqlalchemy/dogpile.cache
+[concept pages]: https://python-epo-ops-client.readthedocs.io/concept/
+[contributing documentation]: https://python-epo-ops-client.readthedocs.io/contribute/
 [epo]: http://epo.org
+[Issues]: https://github.com/ip-tools/python-epo-ops-client/issues
+[LICENSE]: https://github.com/ip-tools/python-epo-ops-client/blob/main/LICENSE
 [ops guide]: https://link.epo.org/web/ops_v3.2_documentation_-_version_1.3.19_en.pdf
 [ops]: https://www.epo.org/searching-for-patents/data/web-services/ops.html
-[requests.response]: http://requests.readthedocs.org/en/latest/user/advanced/#request-and-response-objects
+[Python API reference]: https://python-epo-ops-client.readthedocs.io/start/python-api.html
+[quickstart documentation]: https://python-epo-ops-client.readthedocs.io/start/quickstart.html
