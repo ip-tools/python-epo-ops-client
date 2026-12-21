@@ -53,6 +53,15 @@ coverage: clean test-ci ## Check code coverage locally
 	coverage html
 	open htmlcov/index.html
 
+docs-html: ## Build documentation with warnings as errors
+	sphinx-build -W --keep-going docs docs/_build
+
+docs-linkcheck: ## Check external links in documentation
+	sphinx-build -j auto -W --keep-going -b linkcheck docs docs/_build
+
+docs-autobuild: ## Rebuild and serve documentation on change
+	sphinx-autobuild --open-browser docs docs/_build
+
 release: clean # Package and upload a release to PyPI
 	python -m build
 	twine check dist/*

@@ -1,0 +1,32 @@
+(release)=
+
+# Release
+
+Building Python packages and publishing to PyPI is automated using the GHA
+workflow `release-pypi.yml`. See the {ref}`contributing guidelines
+<contributing>` for the development environment.
+
+To release the package, exercise those steps:
+
+1. Edit `CHANGELOG.md`, designating a new version. Commit the file using a
+   commit message like `Release 4.1.1`.
+
+2. Create a tag using the new version, including a `v` prefix:
+
+   ```shell
+   git tag v4.1.1
+   ```
+
+3. Push to remote:
+
+   ```shell
+   git push && git push --tags
+   ```
+
+For local packaging checks, the Makefile also provides:
+
+```shell
+make sdist          # build a source distribution
+make release-test   # build and upload to TestPyPI
+make release        # build and upload to PyPI
+```
