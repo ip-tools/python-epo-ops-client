@@ -20,6 +20,7 @@
     `register()`. Only `published_data()` accepts bulk input.
   - A multiple-document `Docdb` passed to `family()`, `legal()`, or
     `number()`, because these services accept only one document per request.
+    A `Docdb` built from a one-item list is still accepted.
   - Bulk `published_data()` input that mixes document formats, or that holds
     more than 100 documents.
   - Numeric strings as search range bounds or image page numbers, such as
