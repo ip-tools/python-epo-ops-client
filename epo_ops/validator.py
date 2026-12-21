@@ -214,7 +214,7 @@ class Validator(object):
         """Validate a document for the register service."""
         self.document_input(document, REGISTER_INPUT_TYPES, "register")
 
-    def constituents(self, constituents, allowed, service):
+    def constituents(self, constituents, allowed, service, endpoint=None):
         """Validate a constituent list against allowed values."""
         if constituents is None:
             return None
@@ -241,14 +241,18 @@ class Validator(object):
                     )
                 )
             if constituent not in allowed:
-                self.invalid_constituent(constituent, allowed, service)
+                self.invalid_constituent(
+                    constituent, allowed, service, endpoint
+                )
         return values
 
-    def invalid_constituent(self, constituent, allowed, service):
+    def invalid_constituent(self, constituent, allowed, service, endpoint=None):
         """Raise an informative error for an unsupported constituent."""
+        # Skip the hint when the caller already passed this endpoint.
         if (
             service == PUBLISHED_DATA_SERVICE
             and constituent in PUBLISHED_DATA_ENDPOINTS
+            and constituent != endpoint
         ):
             raise exceptions.InvalidConstituent(
                 "{0!r} is an endpoint, not a constituent. "
@@ -315,6 +319,7 @@ class Validator(object):
             constituents,
             PUBLISHED_DATA_CONSTITUENTS,
             PUBLISHED_DATA_SERVICE,
+            endpoint,
         )
 
     def image_request(self, path, page):

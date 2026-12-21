@@ -246,6 +246,20 @@ def test_published_data_rejects_endpoint_as_constituent(client, constituent):
     assert "endpoint={0!r}".format(constituent) in str(excinfo.value)
 
 
+def test_published_data_skips_endpoint_hint_for_current_endpoint(client):
+    with pytest.raises(
+        InvalidConstituent, match="does not support constituent 'equivalents'"
+    ) as excinfo:
+        client.published_data(
+            "publication",
+            DOCDB,
+            endpoint="equivalents",
+            constituents=["equivalents"],
+        )
+
+    assert "is an endpoint, not a constituent" not in str(excinfo.value)
+
+
 def family_with(client, constituent):
     return client.family("publication", DOCDB, constituents=[constituent])
 
