@@ -48,7 +48,8 @@ Guidelines for any project.
   touched area, such as `api`, `models`, `middleware`, `throttle`, `cache`,
   `docs`, or `project`. Example:
   `fix(cache): include query parameters in cache key`. Keep each commit
-  focused.
+  focused. Release commits are the exception: they use `Release vX.Y.Z`, as
+  `docs/contribute/release.md` describes.
 - End public-facing communications (replies, reviews, and PR descriptions)
   with an italic disclaimer.
   For a review, include the reviewed commit, model, and review scope when known.
@@ -94,7 +95,7 @@ Guidelines for any project.
 - Write concise and modular code.
 - Prefer object-oriented code where possible.
 - Use object composition instead of overloading classes with too much
-  functionality or splitting logic across many private helpers.
+  functionality.
 - Extract shared logic when a second caller appears (DRY); avoid abstractions for
   a single caller.
 - Prefer symmetry for parallel values; unexplained asymmetry usually signals
@@ -112,8 +113,9 @@ Guidelines for any project.
 - Before writing any Python code, search [PyPI] for an existing implementation.
   Prefer the standard library and existing project dependencies. Add a
   dependency when it genuinely deletes owned code and tests.
-- Match the surrounding code style. Use dataclasses and enums for new transient
-  entities where appropriate; existing models use plain classes.
+- Match the surrounding code style. Use enums for new transient entities where
+  appropriate. Use dataclasses only when the oldest supported Python has them
+  (3.7 and later); otherwise use plain classes, as the existing models do.
 - Document modules, classes, and functions with Python docstrings.
 - Use the project virtualenv and `make install-develop` documented in
   `docs/contribute/sandbox.md`. Activate `.venv` before running project
