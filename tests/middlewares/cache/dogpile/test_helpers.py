@@ -1,7 +1,10 @@
+import requests
+
 from epo_ops.middlewares.cache.dogpile.helpers import (
     kwarg_accept_header_handler,
     kwarg_params_handler,
     kwarg_range_header_handler,
+    without_credentials,
 )
 
 
@@ -39,3 +42,31 @@ def test_kwarg_params_handler():
     assert kwarg_params_handler(params={"b": 1, "a": 2}) == (
         kwarg_params_handler(params={"a": 2, "b": 1})
     )
+
+
+def test_without_credentials_strips_requests_in_history():
+    def response(url):
+        r = requests.Response()
+        r._content = b"body"
+        r.request = requests.Request(
+            "GET", url, headers={"Authorization": "Bearer foo", "Accept": "x"}
+        ).prepare()
+        return r
+
+    final = response("https://example.org/final")
+    final.history = [response("https://example.org/redirect")]
+
+    clean = without_credentials(final)
+
+    for r in [clean] + clean.history:
+        assert "Authorization" not in r.request.headers
+        assert r.request.headers["Accept"] == "x"
+    # The original response is left untouched.
+    assert final.request.headers["Authorization"] == "Bearer foo"
+    assert final.history[0].request.headers["Authorization"] == "Bearer foo"
+    assert clean.content == b"body"
+
+
+def test_without_credentials_passes_through_objects_without_request():
+    marker = object()
+    assert without_credentials(marker) is marker

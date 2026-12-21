@@ -15,6 +15,7 @@ from .helpers import (
     kwarg_accept_header_handler,
     kwarg_params_handler,
     kwarg_range_header_handler,
+    without_credentials,
 )
 
 log = logging.getLogger(__name__)
@@ -81,6 +82,6 @@ class Dogpile(Middleware):
 
     def process_response(self, env, response):
         if (not env["from-cache"]) and self.is_response_cacheable(response):
-            self.region.set(env["cache-key"], response)
+            self.region.set(env["cache-key"], without_credentials(response))
             env["is-cached"] = True
         return response

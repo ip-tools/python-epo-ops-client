@@ -75,6 +75,9 @@ client = epo_ops.Client(
 )
 ```
 
+Cached responses keep their originating request without its `Authorization`
+header, so the cache stores no OPS access token.
+
 `Dogpile` requires `dogpile.cache`, which is listed in the package
 dependencies.
 

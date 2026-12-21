@@ -145,3 +145,27 @@ def test_client_image_pages_and_formats_are_cached_separately(module_cache):
         )
     # The second round is served from the cache.
     assert len(responses.calls) == 1 + 3
+
+
+@responses.activate
+def test_cached_response_carries_no_credentials(module_cache):
+    responses.add(
+        responses.POST,
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        json={"access_token": "foo", "expires_in": 42},
+    )
+    responses.add(
+        responses.POST,
+        "https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/biblio",
+        body="biblio",
+    )
+    client = Client("key", "secret", middlewares=[module_cache])
+
+    live = client.published_data("publication", Epodoc("EP2000000"))
+    cached = client.published_data("publication", Epodoc("EP2000000"))
+
+    assert len(responses.calls) == 1 + 1
+    # The caller still sees the request as sent; the cache stores none of it.
+    assert live.request.headers["Authorization"] == "Bearer foo"
+    assert "Authorization" not in cached.request.headers
+    assert cached.text == live.text == "biblio"

@@ -8,6 +8,9 @@
   its `Retry-After` interval ends, instead of pruning it after one minute, so
   later requests and processes wait out OPS blocks longer than one minute.
   Thanks, @dbolser.
+- Fixed the Dogpile cache middleware: cached responses no longer carry the
+  `Authorization` header with the OPS access token. Delete an existing cache
+  file to drop tokens stored by earlier versions. Thanks, @dbolser.
 
 ## 4.4.0 (2026-12-15)
 

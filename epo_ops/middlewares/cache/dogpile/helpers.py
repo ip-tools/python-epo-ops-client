@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import copy
 import logging
 from urllib.parse import urlencode
 
@@ -33,3 +34,25 @@ def kwarg_params_handler(**kwargs):
     if isinstance(params, dict):
         params = sorted(params.items())
     return "params.{0}".format(urlencode(params, doseq=True))
+
+
+# Request headers that carry credentials; they must not reach the cache.
+CREDENTIAL_HEADERS = ("Authorization",)
+
+
+def without_credentials(response):
+    """Return a copy of a response whose originating requests, including
+    redirects in its history, lack credential headers such as the OAuth
+    bearer token. Objects without a request pass through unchanged."""
+    request = getattr(response, "request", None)
+    if request is None:
+        return response
+    # Read the body first, so the copy and the original share it instead of
+    # the copy draining the original's stream when the cache pickles it.
+    response.content  # noqa: B018
+    clean = copy.copy(response)
+    clean.request = request.copy()
+    for header in CREDENTIAL_HEADERS:
+        clean.request.headers.pop(header, None)
+    clean.history = [without_credentials(r) for r in response.history]
+    return clean
