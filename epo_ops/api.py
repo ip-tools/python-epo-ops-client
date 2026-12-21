@@ -362,7 +362,7 @@ class Client(object):
         response.raise_for_status()
         self._access_token = AccessToken(response)
 
-    def _check_for_exceeded_quota(self, response):
+    def _check_for_rejection(self, response):
         if (response.status_code != requests.codes.forbidden) or (
             "X-Rejection-Reason" not in response.headers
         ):
@@ -403,7 +403,7 @@ class Client(object):
             url, data=data, headers=headers, params=params
         )
         response = self._check_for_expired_token(response)
-        response = self._check_for_exceeded_quota(response)
+        response = self._check_for_rejection(response)
         if self.raise_for_status:
             response.raise_for_status()
         return response

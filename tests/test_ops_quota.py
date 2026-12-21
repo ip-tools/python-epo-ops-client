@@ -1,6 +1,7 @@
 import pytest
 import responses
 from pytest import raises
+from requests.exceptions import HTTPError
 
 from epo_ops.exceptions import (
     IndividualQuotaPerHourExceeded,
@@ -67,17 +68,39 @@ def issue_request(client):
 
 
 # Tests
+@pytest.mark.parametrize("raise_for_status", [True, False])
 @responses.activate
 def test_mock_quota_exceeded(
-    ops_backend_with_quota_exceeded, offline_client, monkeypatch
+    ops_backend_with_quota_exceeded,
+    offline_client,
+    monkeypatch,
+    raise_for_status,
 ):
     errors = {
         "individual-per-hour-exceeded": IndividualQuotaPerHourExceeded,
         "registered-per-week-exceeded": RegisteredQuotaPerWeekExceeded,
         "throttling-control-exceeded": ThrottlingControlQuotaExceeded,
     }
+    offline_client.raise_for_status = raise_for_status
 
     for path, exception_class in errors.items():
+        assert issubclass(exception_class, HTTPError)
         monkeypatch.setattr(offline_client, "__published_data_path__", path)
-        with raises(exception_class):
+        with raises(exception_class) as excinfo:
             issue_request(offline_client)
+        assert excinfo.value.response.status_code == 403
+
+
+@responses.activate
+def test_throttling_control_exposes_header(
+    ops_backend_with_quota_exceeded, offline_client, monkeypatch
+):
+    monkeypatch.setattr(
+        offline_client,
+        "__published_data_path__",
+        "throttling-control-exceeded",
+    )
+    with raises(ThrottlingControlQuotaExceeded) as excinfo:
+        issue_request(offline_client)
+    status = excinfo.value.response.headers["X-Throttling-Control"]
+    assert "retrieval=black:0" in status
