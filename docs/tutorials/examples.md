@@ -320,10 +320,10 @@ except HTTPError as exc:
 ```
 
 Disable automatic status checks when you want to inspect responses yourself.
-Quota-related 403 responses still raise `IndividualQuotaPerHourExceeded`,
-`RegisteredQuotaPerWeekExceeded`, or `ThrottlingControlQuotaExceeded` even with
-`raise_for_status=False`, so catch those exceptions separately if OPS quota
-limits may be reached:
+Quota and throttling 403 responses still raise
+`IndividualQuotaPerHourExceeded`, `RegisteredQuotaPerWeekExceeded`, or
+`ThrottlingControlQuotaExceeded` even with `raise_for_status=False`, so catch
+those exceptions separately if quota or throttling rejections may occur:
 
 ```python
 client = epo_ops.Client(
