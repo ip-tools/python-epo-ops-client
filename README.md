@@ -59,7 +59,9 @@ Service methods return `requests.Response` objects. By default, non-success
 responses raise `requests.HTTPError`, and OPS quota errors raise specific
 subclasses from `epo_ops.exceptions`. `ThrottlingControlQuotaExceeded` means
 OPS is temporarily overloaded, so back off and retry. Pass
-`raise_for_status=False` to inspect status codes yourself.
+`raise_for_status=False` to inspect status codes yourself. The quota and
+throttling exceptions are still raised then, so catch them and read
+`exc.response`.
 
 ### Middleware
 

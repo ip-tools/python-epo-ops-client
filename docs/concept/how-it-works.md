@@ -52,8 +52,9 @@ limits. OPS uses the reason `ThrottlingControlQuota` when it is overloaded. Its
 `X-Throttling-Control` header then marks the affected services black, which
 means suspended for this client. Unlike the two quota limits, this rejection
 is temporary: back off and retry. The `Throttler` middleware records the
-`X-Throttling-Control` header before the exception is raised. Its next request
-waits only if OPS also sent a `Retry-After` header. See
+`X-Throttling-Control` header before the exception is raised. A later request
+to a black service waits only if OPS also sent a `Retry-After` header. A
+request to any other service still waits its usual per-minute delay. See
 [Throttler](middlewares.md#throttler) for details.
 
 Quota and throttling exceptions are raised even when `raise_for_status` is
