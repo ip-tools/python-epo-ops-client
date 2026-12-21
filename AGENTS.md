@@ -116,7 +116,8 @@ Guidelines for any project.
   entities where appropriate; existing models use plain classes.
 - Document modules, classes, and functions with Python docstrings.
 - Use the project virtualenv and `make install-develop` documented in
-  `docs/sandbox.md`. Activate `.venv` before running project commands.
+  `docs/contribute/sandbox.md`. Activate `.venv` before running project
+  commands.
 
 ### Testing
 
@@ -163,9 +164,9 @@ make install-develop
 
 Running the software tests requires a working OPS account and an internet
 connection. Define `OPS_KEY` and `OPS_SECRET` in the environment or in a local
-`.env` file; see `example.env` and `docs/sandbox.md`. Credential-dependent
-tests skip when credentials are unavailable via `get_secrets_or_skip_tests` in
-`tests/secrets.py`.
+`.env` file; see `example.env` and `docs/contribute/sandbox.md`.
+Credential-dependent tests skip when credentials are unavailable via
+`get_secrets_or_skip_tests` in `tests/secrets.py`.
 
 ### Commands
 
@@ -181,17 +182,19 @@ make format           # format pyproject.toml and Python code
 make test             # run pytest --lf (last failed tests)
 make test-ci          # run the full pytest suite with configured coverage
 make coverage         # run full tests and open the HTML coverage report
+make docs-html        # build documentation with warnings as errors
+make docs-linkcheck   # check external links in documentation
+make docs-autobuild   # rebuild and serve documentation on change
 make release          # build and upload a release to PyPI (maintainers)
 make release-test     # build and upload a release to TestPyPI (maintainers)
 make sdist            # build a source distribution
 ```
 
-Run a single test or module with pytest. Override `addopts` because
-`pyproject.toml` adds `tests` as a positional argument:
+Run a single test or module with pytest:
 
 ```sh
-pytest -o addopts="-rsfEX -p pytester --strict-markers --verbosity=3" tests/test_utils.py
-pytest -o addopts="-rsfEX -p pytester --strict-markers --verbosity=3" tests/test_api.py -k api
+pytest tests/test_utils.py
+pytest tests/test_api.py -k api
 ```
 
 ### Repository layout
@@ -207,7 +210,7 @@ epo_ops/middlewares/cache/dogpile/ Optional Dogpile cache middleware
 epo_ops/middlewares/throttle/     Throttler middleware, throttle helpers, and SQLite storage
 tests/                            Pytest suite and shared fixtures
 tests/helpers/                    Test helper functions and factories
-docs/                             Sandbox, contributing, release, and backlog documentation
+docs/                             Sphinx documentation: handbook pages, contributor guides, and backlog
 .github/workflows/                CI test and PyPI release workflows
 CHANGELOG.md                      Release notes
 ```
@@ -267,20 +270,24 @@ CHANGELOG.md                      Release notes
 
 ### Documentation
 
-- Documentation is plain Markdown in `docs/` plus `README.md`.
-- Update `README.md` for user-facing API, feature, and configuration changes.
-- Update `docs/sandbox.md` for environment or test setup changes,
-  `docs/contributing.md` for contribution workflow changes, and
-  `docs/release.md` for release process changes.
+- Documentation is MyST Markdown built with Sphinx under `docs/`, plus
+  `README.md`. The `docs` extra installs the Sphinx toolchain; build with
+  `make docs-html`.
+- Update `README.md` and the affected handbook pages for user-facing API,
+  feature, and configuration changes.
+- Update `docs/contribute/sandbox.md` for environment or test setup changes,
+  `docs/contribute/index.md` for contribution workflow changes, and
+  `docs/contribute/release.md` for release process changes.
 - Keep `CHANGELOG.md` current under `## In progress` for user-visible changes.
-- Do not hand-edit generated build artifacts under `dist/` or `build/`.
+- Do not hand-edit generated build artifacts under `dist/`, `build/`, or
+  `docs/_build/`.
 
 ### Secrets
 
 - Never commit `.env` files, OPS credentials, or other secrets. `.env` is
   gitignored; use `example.env` as a blueprint.
-- The sample credentials in `docs/sandbox.md` are invalidated examples; do not
-  replace them with real credentials.
+- The sample credentials in `docs/contribute/sandbox.md` are invalidated
+  examples; do not replace them with real credentials.
 - CI maps `OPS_API_CONSUMER_KEY` and `OPS_API_CONSUMER_SECRET` secrets to
   `OPS_KEY` and `OPS_SECRET`.
 
@@ -294,8 +301,6 @@ CHANGELOG.md                      Release notes
   secrets are unavailable; run applicable live tests locally when credentials
   are available, or report that they were skipped.
 - Update documentation and `CHANGELOG.md` when needed.
-
-
 
 [Conventional Commits]: https://www.conventionalcommits.org/en/v1.0.0/
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
