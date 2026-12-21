@@ -35,7 +35,7 @@ response = client.published_data(
 |:--------------|:--------------|:---------|
 | `family(reference_type, input, endpoint=None, constituents=None)` | family | inpadoc |
 | `image(path, range=1, document_format='application/tiff')` | published-data/images | images |
-| `legal(reference_type, input)` | legal | other |
+| `legal(reference_type, input)` | legal | inpadoc |
 | `number(reference_type, input, output_format)` | number-service | other |
 | `published_data(reference_type, input, endpoint='biblio', constituents=None)` | published-data | retrieval |
 | `published_data_search(cql, range_begin=1, range_end=25, constituents=None)` | published-data/search | search |
@@ -47,9 +47,11 @@ the OPS service supports it. `published_data` endpoints include `"biblio"`,
 `"equivalents"`, `"abstract"`, `"claims"`, `"description"`, `"fulltext"`, and
 `"images"`.
 
-Image and fulltext retrieval use a two-step process. First request the entry
-with `published_data(..., endpoint="images")` to obtain the image path, then
-call `client.image(path=...)` with that path.
+Image retrieval uses a two-step process. First request the entry with
+`published_data(..., endpoint="images")` to obtain the image path, then call
+`client.image(path=...)` with that path. Fulltext needs only one call:
+`published_data(..., endpoint="fulltext")`, or `"description"` or `"claims"`
+for a single section.
 
 ## Identifier models
 

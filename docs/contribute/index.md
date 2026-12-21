@@ -55,7 +55,7 @@ suite. Use `make test-ci` or plain `pytest` to always run the full suite.
 ## Documentation
 
 The documentation uses MyST Markdown and Sphinx. Build it locally with
-`make docs-html`, check prose and external links with `make docs-linkcheck`,
+`make docs-html`, check external links with `make docs-linkcheck`,
 and serve a live preview with `make docs-autobuild`. Add user-visible changes
 to the in-progress section of `CHANGELOG.md`.
 
@@ -75,8 +75,7 @@ python-epo-ops-client.
 Before submitting a pull request, check that it meets these guidelines:
 
 1. The pull request includes tests for behavior changes.
-2. If the pull request adds functionality, update the documentation and the
-   feature list in `README.md`.
+2. If the pull request adds functionality, update the documentation.
 3. User-visible changes are recorded in `CHANGELOG.md`.
 
 ```{toctree}
