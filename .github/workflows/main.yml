@@ -17,6 +17,8 @@ concurrency:
 jobs:
 
   tests:
+    # Run tests only in the upstream repository, not in forks.
+    if: github.repository == 'ip-tools/python-epo-ops-client'
 
     runs-on: ${{ matrix.os }}
     strategy:
