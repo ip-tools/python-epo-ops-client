@@ -207,6 +207,7 @@ running it with credentials in `.env` spends OPS quota.
 epo_ops/api.py                    Client and OPS service request methods
 epo_ops/models.py                 Docdb, Epodoc, Original, AccessToken, and Request models
 epo_ops/exceptions.py             Custom query and OPS quota exceptions
+epo_ops/validator.py              Request argument validation behind Client.validate
 epo_ops/utils.py                  Shared helpers
 epo_ops/__version__.py            Package version loaded via importlib.metadata
 epo_ops/middlewares/middleware.py Middleware base class
@@ -223,6 +224,9 @@ CHANGELOG.md                      Release notes
   `image`, `legal`, `number`, `published_data`, `published_data_search`,
   `register`, and `register_search`. New services follow the existing method
   and request-helper patterns in `api.py`.
+- Each `Client` service method validates its arguments through
+  `self.validate.<check>` before it sends a request. New service methods do the
+  same, and new checks go in `epo_ops/validator.py`.
 - Requests and responses pass through `client.middlewares` in order for requests
   and reverse order for responses. Each middleware subclasses
   `middlewares.Middleware` and implements `process_request` and
@@ -234,8 +238,9 @@ CHANGELOG.md                      Release notes
   query parameters and request headers such as `Accept`; do not add HTTP 400 or
   403 to `http_status_codes` because expired-token and quota errors must not be
   cached.
-- Custom query errors and quota exceptions live in `epo_ops.exceptions`.
-  `raise_for_status` defaults to true and can be disabled on the client.
+- Custom query errors and quota exceptions live in `epo_ops.exceptions`. Query
+  errors subclass `InvalidInput`, a `ValueError`. `raise_for_status` defaults
+  to true and can be disabled on the client.
 - Package metadata and dependencies live in `pyproject.toml`, with dynamic
   versioning handled by `versioningit`.
 - The CI matrix in `.github/workflows/main.yml` runs the full suite on Python
@@ -251,8 +256,9 @@ CHANGELOG.md                      Release notes
 - **Middleware contract.** Preserve middleware request ordering and reverse
   response ordering when adding or modifying middlewares.
 - **Errors.** Raise the existing exceptions from `epo_ops.exceptions` for query
-  errors and OPS quota conditions. Preserve `requests.HTTPError` behavior for
-  failed HTTP responses.
+  errors and OPS quota conditions. A new query error subclasses `InvalidInput`
+  and is raised before any request is sent, never as a bare `ValueError`.
+  Preserve `requests.HTTPError` behavior for failed HTTP responses.
 - **Public API changes.** Update every in-repo consumer, README sections, and
   affected documentation. Record externally visible changes in `CHANGELOG.md`.
 - **Python compatibility.** Avoid syntax and APIs newer than Python 3.6, the
@@ -270,6 +276,9 @@ CHANGELOG.md                      Release notes
 - Offline tests use the `offline_client` or `offline_cached_client` fixtures,
   which carry dummy credentials, and mock HTTP with `responses`. Prefer offline
   tests for new behavior.
+- Request-validation tests in `tests/test_client_validation.py` use the
+  `recording_client` fixture. It replaces the HTTP call with a recorder, so the
+  tests make no network call.
 - Do not hard-code credentials in tests.
 - `pyproject.toml` configures pytest with coverage reporting. `make test` uses
   `pytest --lf`; use `make test-ci` or plain `pytest` for the full suite.
