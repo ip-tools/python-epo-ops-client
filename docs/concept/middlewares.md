@@ -27,12 +27,11 @@ include `cache-key`, `from-cache`, `is-cached`, and `response`.
 the `X-Throttling-Control` response header and observes OPS throttling rules by
 delaying requests based on historical service status in a storage backend. If
 OPS reports a service as black with a `Retry-After` header, the throttler waits
-for that retry interval while the record remains in storage. With the default
-SQLite backend, records older than one minute are pruned, so a retry interval
-longer than one minute is not honored in full by later requests.
+for that retry interval, also in later processes that share the storage.
 
 The default storage is `SQLite`, which keeps a one-minute rolling window of
-throttle history in `/var/tmp/python-epo-ops-client/throttle_history.db`. You
+throttle history in `/var/tmp/python-epo-ops-client/throttle_history.db`.
+Records with a black status are kept until their retry interval ends. You
 can pass a custom `Storage` implementation to `Throttler`:
 
 ```python

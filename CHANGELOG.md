@@ -4,6 +4,10 @@
 
 - Added a Sphinx documentation site on Read the Docs, linked as the
   Documentation project URL.
+- Fixed the Throttler: the SQLite storage keeps a black-status record until
+  its `Retry-After` interval ends, instead of pruning it after one minute, so
+  later requests and processes wait out OPS blocks longer than one minute.
+  Thanks, @dbolser.
 
 ## 4.4.0 (2026-12-15)
 

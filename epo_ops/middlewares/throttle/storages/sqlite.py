@@ -81,11 +81,26 @@ class SQLite(Storage):
         except sqlite3.OperationalError:
             pass
 
+    def blocked_until(self, *services):
+        """SQL expression for the Julian day when the longest black-status
+        block of the given services, by default all, ends in a snapshot."""
+        services = services or self.SERVICES
+        retries = ", ".join(
+            "IFNULL({0}_retry_after, 0)".format(s) for s in services
+        )
+        if len(services) > 1:
+            # Scalar MAX() needs two or more arguments; one makes it aggregate.
+            retries = "MAX({0})".format(retries)
+        return "julianday(timestamp) + {0} / 86400000.0".format(retries)
+
     def prune(self):
+        """Delete snapshots older than the one-minute window, keeping those
+        whose black-status block, given by Retry-After, has not ended."""
         sql = """\
         DELETE FROM throttle_history
         WHERE timestamp < datetime('now', '-1 minute')
-        """
+        AND {0} < julianday('now')
+        """.format(self.blocked_until())
         with self.db:
             self.db.execute(sql)
 
@@ -121,9 +136,17 @@ class SQLite(Storage):
         _now = now()
         limit = "{0}_limit".format(service)
         self.prune()
-        sql = ("SELECT * FROM throttle_history ORDER BY {0} limit 1").format(
-            limit
-        )
+        # A black snapshot counts only while this service's own block lasts,
+        # also beyond the one-minute window, where another service's block may
+        # keep the row; other snapshots count within the window. Lowest limit
+        # first; among black snapshots, the latest-ending block.
+        blocked_until = self.blocked_until(service)
+        sql = """\
+        SELECT * FROM throttle_history
+        WHERE ({0} > 0 AND timestamp >= datetime('now', '-1 minute'))
+        OR {1} >= julianday('now')
+        ORDER BY {0}, {1} DESC limit 1
+        """.format(limit, blocked_until)
         with self.db:
             r = self.db.execute(sql).fetchone()
 
