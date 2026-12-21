@@ -14,6 +14,7 @@ from epo_ops.models import Docdb, Epodoc, Original
 
 DOCDB = Docdb("1000000", "EP", "A1")
 DOCDB_SECOND = Docdb("1000001", "EP", "A1")
+DOCDB_ONE_ITEM = Docdb([("1000000", "EP", "A1")])
 DOCDB_MULTIPLE = Docdb([("1000000", "EP", "A1"), ("1000001", "EP", "A1")])
 EPODOC = Epodoc("EP1000000")
 ORIGINAL = Original("2006-147056", country_code="JP", kind_code="A")
@@ -135,6 +136,22 @@ def test_single_document_services_reject_multiple_document_docdb(client, call):
         InvalidInput, match="accepts a single document; got a Docdb with 2"
     ):
         call(client)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda client: client.family("publication", DOCDB_ONE_ITEM),
+        lambda client: client.legal("publication", DOCDB_ONE_ITEM),
+        lambda client: client.number("publication", DOCDB_ONE_ITEM, "epodoc"),
+    ],
+)
+def test_single_document_services_accept_one_item_docdb(recording_client, call):
+    client, calls = recording_client
+
+    call(client)
+
+    assert len(calls) == 1
 
 
 def test_published_data_accepts_multiple_document_docdb(recording_client):

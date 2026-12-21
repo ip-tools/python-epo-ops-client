@@ -98,8 +98,12 @@ class Validator(object):
 
     @staticmethod
     def is_multiple_document_input(document):
-        """Return whether a document is a multiple-document Docdb."""
-        return isinstance(document, Docdb) and document.data_points is not None
+        """Return whether a Docdb holds more than one document."""
+        return (
+            isinstance(document, Docdb)
+            and document.data_points is not None
+            and len(document.data_points) > 1
+        )
 
     @staticmethod
     def non_empty_str(value):
