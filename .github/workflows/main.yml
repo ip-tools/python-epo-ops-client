@@ -28,14 +28,19 @@ jobs:
         python-version:
           - "3.8"
           - "3.15"
+        # Only the newest Python calls live OPS, to spend less of its quota.
+        # The other lanes get no credentials, so their live tests skip.
+        include:
+          - python-version: "3.15"
+            live: true
 
     env:
       OS: ${{ matrix.os }}
       PYTHON: ${{ matrix.python-version }}
-      OPS_KEY: ${{ secrets.OPS_API_CONSUMER_KEY }}
-      OPS_SECRET: ${{ secrets.OPS_API_CONSUMER_SECRET }}
+      OPS_KEY: ${{ matrix.live && secrets.OPS_API_CONSUMER_KEY || '' }}
+      OPS_SECRET: ${{ matrix.live && secrets.OPS_API_CONSUMER_SECRET || '' }}
 
-    name: Python ${{ matrix.python-version }} on OS ${{ matrix.os }}
+    name: Python ${{ matrix.python-version }} on OS ${{ matrix.os }}${{ !matrix.live && ' (offline)' || '' }}
     steps:
 
     - name: Acquire sources

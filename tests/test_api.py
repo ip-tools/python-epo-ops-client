@@ -1,5 +1,6 @@
 from datetime import datetime
 
+import responses
 from pytest import raises
 
 from epo_ops.api import Client
@@ -37,40 +38,40 @@ def test_instantiate_client_without_raise_for_status():
     assert client.raise_for_status is False
 
 
-def test_family(all_clients):
-    assert_family_success(all_clients)
+def test_family(default_client):
+    assert_family_success(default_client)
 
 
-def test_family_biblio(all_clients):
-    assert_family_biblio_success(all_clients)
+def test_family_biblio(default_client):
+    assert_family_biblio_success(default_client)
 
 
-def test_family_legal(all_clients):
-    assert_family_legal_success(all_clients)
+def test_family_legal(default_client):
+    assert_family_legal_success(default_client)
 
 
-def test_image(all_clients):
-    assert_image_success(all_clients)
+def test_image(default_client):
+    assert_image_success(default_client)
 
 
-def test_legal(all_clients):
-    assert_legal_success(all_clients)
+def test_legal(default_client):
+    assert_legal_success(default_client)
 
 
-def test_published_data(all_clients):
-    assert_published_data_success(all_clients)
+def test_published_data(default_client):
+    assert_published_data_success(default_client)
 
 
-def test_published_data_search(all_clients):
-    assert_published_data_search_success(all_clients)
+def test_published_data_search(default_client):
+    assert_published_data_search_success(default_client)
 
 
-def test_published_data_search_with_range(all_clients):
-    assert_published_data_search_with_range_success(all_clients)
+def test_published_data_search_with_range(default_client):
+    assert_published_data_search_with_range_success(default_client)
 
 
-def test_bulk_published_data_retreval(all_clients):
-    assert_bulk_service_retrival_success(all_clients)
+def test_bulk_published_data_retreval(default_client):
+    assert_bulk_service_retrival_success(default_client)
 
 
 def test_published_data_multiple_documents(monkeypatch):
@@ -95,25 +96,26 @@ def test_published_data_multiple_documents(monkeypatch):
     assert data == "(EP).(1000000).(A1)\n(EP).(1000001).(A1)"
 
 
-def test_register(all_clients):
-    assert_register_success(all_clients)
+def test_register(default_client):
+    assert_register_success(default_client)
 
 
-def test_register_search(all_clients):
-    assert_register_search_success(all_clients)
+def test_register_search(default_client):
+    assert_register_search_success(default_client)
 
 
-def test_register_search_with_range(all_clients):
-    assert_register_search_with_range_success(all_clients)
+def test_register_search_with_range(default_client):
+    assert_register_search_with_range_success(default_client)
 
 
-def test_number_service(all_clients):
-    assert_number_service_success(all_clients)
+def test_number_service(default_client):
+    assert_number_service_success(default_client)
 
 
-def test_invalid_number_conversions(default_client):
+@responses.activate
+def test_invalid_number_conversions(offline_client):
     with raises(InvalidNumberConversion):
-        issue_number_request(default_client, "original")
+        issue_number_request(offline_client, "original")
 
 
 def test_get_access_token(clients):
@@ -134,18 +136,54 @@ def test_self_check_expired_token(clients):
     assert old_token != clients.access_token.token
 
 
-def test_caching(cached_clients, monkeypatch):
-    assert_published_data_success(cached_clients)
-    monkeypatch.delattr("requests.request")
-    for _i in range(2):
-        assert_published_data_success(cached_clients)
+@responses.activate
+def test_caching(offline_cached_client):
+    responses.post(
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        json={"access_token": "foo", "expires_in": 1200},
+    )
+    responses.post(
+        "https://ops.epo.org/3.2/rest-services/published-data/publication/docdb/biblio",
+        headers={"X-API": "ops-v3.2"},
+        body="<bibliographic-data/>",
+    )
+    for _i in range(3):
+        assert_published_data_success(offline_cached_client)
+
+    # One token request plus one data request: the cache served the rest.
+    assert len(responses.calls) == 1 + 1
 
 
-def test_throttling(non_cached_clients, monkeypatch):
+@responses.activate
+def test_caching_keys_search_on_range(offline_cached_client):
+    def echo_range(request):
+        body = '<range value="{0}"/>'.format(request.headers["X-OPS-Range"])
+        return (200, {"X-API": "ops-v3.2"}, body)
+
+    responses.post(
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        json={"access_token": "foo", "expires_in": 1200},
+    )
+    responses.add_callback(
+        responses.POST,
+        "https://ops.epo.org/3.2/rest-services/published-data/search",
+        callback=echo_range,
+    )
+    search = offline_cached_client.published_data_search
+
+    assert 'value="5-6"' in search("applicant=IBM", 5, 6).text
+    assert 'value="50-60"' in search("applicant=IBM", 50, 60).text
+    assert 'value="5-6"' in search("applicant=IBM", 5, 6).text
+
+    # One token request plus one search per range: the repeat came from the cache.
+    assert len(responses.calls) == 1 + 2
+
+
+def test_throttling(default_client, monkeypatch):
     def mock_sleep(service):
         raise RuntimeError("Sleeping!")
 
-    assert_published_data_success(non_cached_clients)
+    assert_published_data_success(default_client)
     monkeypatch.setattr("time.sleep", mock_sleep)
     with raises(RuntimeError):
-        assert_published_data_success(non_cached_clients)
+        assert_published_data_success(default_client)
