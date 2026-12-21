@@ -2,6 +2,9 @@
 
 ## In progress
 
+- Added a Sphinx documentation site on Read the Docs, linked as the
+  Documentation project URL.
+
 ## 4.4.0 (2026-12-15)
 
 - Fixed the Dogpile cache middleware: the cache key now includes query

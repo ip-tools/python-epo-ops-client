@@ -33,12 +33,19 @@ print(response.text)
 ```
 
 The client does not parse OPS payloads. Parse XML with the standard library or
-another XML library:
+another XML library. OPS wraps bibliographic data in the
+`http://www.epo.org/exchange` namespace and its own elements in
+`http://ops.epo.org`. This reads the English title from the response above:
 
 ```python
 from xml.etree import ElementTree as ET
 
+NS = {"ex": "http://www.epo.org/exchange", "ops": "http://ops.epo.org"}
+
 root = ET.fromstring(response.content)
+for title in root.iterfind(".//ex:bibliographic-data/ex:invention-title", NS):
+    if title.get("lang") == "en":
+        print(title.text)
 ```
 
 To request JSON where the OPS endpoint supports it, set `accept_type` when
@@ -122,20 +129,36 @@ accept only a single document.
 
 ### Images
 
-Image retrieval uses two steps. First request the `images` endpoint and read
-the image path from the response. Then call `client.image` with that path:
+Image retrieval uses two steps. First request the `images` endpoint. Each
+`ops:document-instance` element in the response describes one image set, such
+as `FullDocument` or `Drawing`. Its `link` attribute holds the image path, and
+its `ops:document-format` children list the formats OPS offers for it. Then
+call `client.image` with that path and one of those formats:
 
 ```python
+from xml.etree import ElementTree as ET
+
+NS = {"ops": "http://ops.epo.org"}
+
 inquiry = client.published_data(
     reference_type="publication",
     input=Docdb("1000000", "EP", "A1"),
     endpoint="images",
 )
 
-# Use the @path value returned in the images inquiry response.
-image_path = "published-data/images/EP/1000000/A1/fullimage"
+root = ET.fromstring(inquiry.content)
+for instance in root.iterfind(".//ops:document-instance", NS):
+    formats = [
+        fmt.text
+        for fmt in instance.iterfind(
+            "ops:document-format-options/ops:document-format", NS
+        )
+    ]
+    print(instance.get("desc"), instance.get("number-of-pages"), formats)
+
+full_document = root.find(".//ops:document-instance[@desc='FullDocument']", NS)
 image = client.image(
-    path=image_path,
+    path=full_document.get("link"),
     range=1,
     document_format="application/tiff",
 )
@@ -144,8 +167,8 @@ with open("page-1.tiff", "wb") as image_file:
     image_file.write(image.content)
 ```
 
-Pass `document_format="application/pdf"` when the OPS response offers PDF
-images.
+Pass `document_format="application/pdf"` when `formats` lists
+`application/pdf` for that image set.
 
 ### Published data search
 
@@ -180,6 +203,25 @@ family_with_data = client.family(
 )
 ```
 
+List the publication numbers of the family members:
+
+```python
+from xml.etree import ElementTree as ET
+
+NS = {"ex": "http://www.epo.org/exchange", "ops": "http://ops.epo.org"}
+
+root = ET.fromstring(family.content)
+for member in root.iterfind(".//ops:family-member", NS):
+    doc_id = member.find(
+        "ex:publication-reference/ex:document-id[@document-id-type='docdb']", NS
+    )
+    print(
+        doc_id.findtext("ex:country", namespaces=NS),
+        doc_id.findtext("ex:doc-number", namespaces=NS),
+        doc_id.findtext("ex:kind", namespaces=NS),
+    )
+```
+
 Passing `endpoint` to `family` is deprecated and emits a `DeprecationWarning`.
 
 ## Legal service
@@ -200,7 +242,7 @@ the date of publication when possible because number formatting can vary by
 date:
 
 ```python
-from_docdb = client.number(
+to_docdb = client.number(
     reference_type="application",
     input=Original("2006-147056", country_code="JP", kind_code="A"),
     output_format="docdb",

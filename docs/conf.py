@@ -27,15 +27,10 @@ extensions = [
     "sphinx_design",
     "sphinx_reredirects",
     "sphinx_sitemap",
-    "sphinx.ext.intersphinx",
-    "sphinx.ext.todo",
-    "sphinx.ext.ifconfig",
-    "sphinxcontrib.mermaid",
     "sphinxext.opengraph",
 ]
 
-templates_path = ["_templates"]
-exclude_patterns = ["_build", "_vale", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 suppress_warnings = [
     "myst.header",
 ]
@@ -86,9 +81,8 @@ html_css_files = ["custom.css"]
 html_show_sourcelink = True
 
 
-# -- Intersphinx ----------------------------------------------------------
+# -- Link checking -------------------------------------------------------
 
-intersphinx_mapping = {}
 linkcheck_ignore = [
     # EPO developer portal rejects automated link checks with HTTP 403.
     r"https://developers\.epo\.org/user/register",
@@ -99,19 +93,15 @@ linkcheck_anchors_ignore_for_url = []
 # Retry a link a few times before declaring it broken.
 linkcheck_retries = 3
 
-# Disable caching remote inventories completely.
-# http://www.sphinx-doc.org/en/stable/ext/intersphinx.html#confval-intersphinx_cache_limit
-# intersphinx_cache_limit = 0
-
 
 # -- Extension configuration -------------------------------------------------
-
-todo_include_todos = True
 
 # Configure sphinx-copybutton
 copybutton_remove_prompts = True
 copybutton_line_continuation_character = "\\"
-copybutton_prompt_text = r">>> |\.\.\. |\$ |sh\$ |PS> |cr> |mysql> |In \[\d*\]: | {2,5}\.\.\.: | {5,8}: "
+copybutton_prompt_text = (
+    r">>> |\.\.\. |\$ |sh\$ |PS> |In \[\d*\]: | {2,5}\.\.\.: | {5,8}: "
+)
 copybutton_prompt_is_regexp = True
 
 # Configure sphinxext-opengraph
@@ -123,7 +113,6 @@ sitemap_url_scheme = "{link}"
 sitemap_excludes = [
     "search.html",
     "genindex.html",
-    "_snippet/*",
 ]
 
 # -- Options for MyST -------------------------------------------------
