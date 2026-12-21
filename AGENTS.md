@@ -48,7 +48,8 @@ Guidelines for any project.
   touched area, such as `api`, `models`, `middleware`, `throttle`, `cache`,
   `docs`, or `project`. Example:
   `fix(cache): include query parameters in cache key`. Keep each commit
-  focused.
+  focused. Release commits are the exception: they use `Release vX.Y.Z`, as
+  `docs/contribute/release.md` describes.
 - End public-facing communications (replies, reviews, and PR descriptions)
   with an italic disclaimer.
   For a review, include the reviewed commit, model, and review scope when known.
@@ -94,7 +95,7 @@ Guidelines for any project.
 - Write concise and modular code.
 - Prefer object-oriented code where possible.
 - Use object composition instead of overloading classes with too much
-  functionality or splitting logic across many private helpers.
+  functionality.
 - Extract shared logic when a second caller appears (DRY); avoid abstractions for
   a single caller.
 - Prefer symmetry for parallel values; unexplained asymmetry usually signals
@@ -112,8 +113,9 @@ Guidelines for any project.
 - Before writing any Python code, search [PyPI] for an existing implementation.
   Prefer the standard library and existing project dependencies. Add a
   dependency when it genuinely deletes owned code and tests.
-- Match the surrounding code style. Use dataclasses and enums for new transient
-  entities where appropriate; existing models use plain classes.
+- Match the surrounding code style. Use enums for new transient entities where
+  appropriate. Use dataclasses only when the oldest supported Python has them
+  (3.7 and later); otherwise use plain classes, as the existing models do.
 - Document modules, classes, and functions with Python docstrings.
 - Use the project virtualenv and `make install-develop` documented in
   `docs/contribute/sandbox.md`. Activate `.venv` before running project
@@ -152,51 +154,22 @@ handles OAuth token authentication and renewal, enforces throttling, and offers
 optional Dogpile caching through a `Client` object and a stack of middlewares.
 These guidelines apply to the whole repository.
 
-### Setup
-
-Create a Python environment and install the development, docs, and test extras:
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-make install-develop
-```
-
-Only live OPS tests require a working OPS account and an internet connection.
-Offline tests still run without credentials. Define `OPS_KEY` and `OPS_SECRET`
-in the environment or in a local `.env` file to run the live tests; see
-`example.env` and `docs/contribute/sandbox.md`. Credential-dependent tests skip
-via `get_secrets_or_skip_tests` in `tests/secrets.py` when credentials are
-unavailable.
-
 ### Commands
 
-Use the Makefile targets instead of ad-hoc invocations:
+Set up the environment as `docs/contribute/sandbox.md` describes. Use the
+Makefile targets instead of ad-hoc invocations: `make help` lists them, and
+`docs/contribute/index.md` explains the everyday ones. Live tests need OPS
+credentials; see [Tests](#tests).
 
-```sh
-make help             # list available targets
-make install-develop  # install editable package with develop, docs, and test extras
-make check            # run lint and pytest --lf (last failed tests)
-make check-ci         # run lint and the full pytest suite
-make lint             # run ruff checks and formatting checks
-make format           # format pyproject.toml and Python code
-make test             # run pytest --lf (last failed tests)
-make test-ci          # run the full pytest suite with configured coverage
-make coverage         # run full tests and open the HTML coverage report
-make docs-html        # build documentation with warnings as errors
-make docs-linkcheck   # check external links in documentation
-make docs-autobuild   # rebuild and serve documentation on change
-make release          # build and upload a release to PyPI (maintainers)
-make release-test     # build and upload a release to TestPyPI (maintainers)
-make sdist            # build a source distribution
-```
-
-Run a single test or module with pytest:
+Run a single test module with pytest:
 
 ```sh
 pytest tests/test_utils.py
-pytest tests/test_api.py -k api
+pytest tests/test_models.py
 ```
+
+Both modules run offline. `tests/test_api.py` mixes offline and live tests, so
+running it with credentials in `.env` spends OPS quota.
 
 ### Repository layout
 
@@ -204,6 +177,7 @@ pytest tests/test_api.py -k api
 epo_ops/api.py                    Client and OPS service request methods
 epo_ops/models.py                 Docdb, Epodoc, Original, AccessToken, and Request models
 epo_ops/exceptions.py             Custom query and OPS quota exceptions
+epo_ops/validator.py              Request argument validation behind Client.validate
 epo_ops/utils.py                  Shared helpers
 epo_ops/__version__.py            Package version loaded via importlib.metadata
 epo_ops/middlewares/middleware.py Middleware base class
@@ -220,6 +194,9 @@ CHANGELOG.md                      Release notes
   `image`, `legal`, `number`, `published_data`, `published_data_search`,
   `register`, and `register_search`. New services follow the existing method
   and request-helper patterns in `api.py`.
+- Each `Client` service method validates its arguments through
+  `self.validate.<check>` before it sends a request. New service methods do the
+  same, and new checks go in `epo_ops/validator.py`.
 - Requests and responses pass through `client.middlewares` in order for requests
   and reverse order for responses. Each middleware subclasses
   `middlewares.Middleware` and implements `process_request` and
@@ -231,41 +208,49 @@ CHANGELOG.md                      Release notes
   query parameters and request headers such as `Accept`; do not add HTTP 400 or
   403 to `http_status_codes` because expired-token and quota errors must not be
   cached.
-- Custom query errors and quota exceptions live in `epo_ops.exceptions`.
-  `raise_for_status` defaults to true and can be disabled on the client.
+- Custom query errors and quota exceptions live in `epo_ops.exceptions`. Query
+  errors subclass `InvalidInput`, a `ValueError`. `raise_for_status` defaults
+  to true and can be disabled on the client.
 - Package metadata and dependencies live in `pyproject.toml`, with dynamic
   versioning handled by `versioningit`.
-- Keep code compatible with Python 3.6, the oldest Python version declared in
-  `pyproject.toml` classifiers; the CI matrix in `.github/workflows/main.yml`
-  currently tests Python 3.8 and 3.15.
+- The CI matrix in `.github/workflows/main.yml` runs the full suite on Python
+  3.8 and 3.15. Only the 3.15 lane receives OPS credentials and runs the live
+  tests; the live tests skip on 3.8. No CI lane tests Python 3.6.
 
 ### Guidelines
 
-- **Dependencies.** Prefer the standard library and existing project
-  dependencies before adding another dependency.
 - **Request model.** Use the models in `epo_ops.models` for document
   identifiers, access tokens, and request objects.
 - **Middleware contract.** Preserve middleware request ordering and reverse
   response ordering when adding or modifying middlewares.
 - **Errors.** Raise the existing exceptions from `epo_ops.exceptions` for query
-  errors and OPS quota conditions. Preserve `requests.HTTPError` behavior for
-  failed HTTP responses.
+  errors and OPS quota conditions. A new query error subclasses `InvalidInput`
+  and is raised before any request is sent, never as a bare `ValueError`.
+  Preserve `requests.HTTPError` behavior for failed HTTP responses.
 - **Public API changes.** Update every in-repo consumer, README sections, and
-  affected documentation. Record externally visible changes in `CHANGELOG.md`.
+  affected documentation.
 - **Python compatibility.** Avoid syntax and APIs newer than Python 3.6, the
-  oldest version declared in `pyproject.toml` classifiers.
+  oldest version declared in `pyproject.toml` classifiers. CI does not catch
+  violations, because no lane runs Python 3.6.
 
 ### Tests
 
-- Tests live under `tests/` mirroring the package structure, with shared
-  fixtures in `tests/conftest.py` and helpers in `tests/helpers/`.
-- Most tests exercise the live EPO OPS service and use
-  `get_secrets_or_skip_tests` when credentials are needed. Do not hard-code
-  credentials in tests.
-- The test suite reads `OPS_KEY` and `OPS_SECRET` from the environment or `.env`.
-  CI supplies them from GitHub secrets.
-- `pyproject.toml` configures pytest with coverage reporting. `make test` uses
-  `pytest --lf`; use `make test-ci` or plain `pytest` for the full suite.
+- Tests are flat `tests/test_*.py` modules, except `tests/middlewares/`, which
+  mirrors `epo_ops/middlewares/`. Shared fixtures live in `tests/conftest.py`
+  and helpers in `tests/helpers/`.
+- Live tests use the `default_client`, `cached_client`, or `clients` fixtures.
+  These call `get_secrets_or_skip_tests`, read `OPS_KEY` and `OPS_SECRET` from
+  the environment or `.env`, and spend OPS quota. They skip without credentials.
+- Offline tests use the `offline_client` or `offline_cached_client` fixtures,
+  which carry dummy credentials, and mock HTTP with `responses`. Prefer offline
+  tests for new behavior.
+- Request-validation tests in `tests/test_client_validation.py` use the
+  `recording_client` fixture. It replaces the HTTP call with a recorder, so the
+  tests make no network call.
+- Do not hard-code credentials in tests.
+- `pyproject.toml` configures pytest with coverage reporting. `make test` reruns
+  the last failed tests, or the full suite when none failed; use `make test-ci`
+  or plain `pytest` for the full suite.
 - Keep tests deterministic and update fixtures when OPS response behavior
   changes.
 
@@ -279,7 +264,6 @@ CHANGELOG.md                      Release notes
 - Update `docs/contribute/sandbox.md` for environment or test setup changes,
   `docs/contribute/index.md` for contribution workflow changes, and
   `docs/contribute/release.md` for release process changes.
-- Keep `CHANGELOG.md` current under `## In progress` for user-visible changes.
 - Do not hand-edit generated build artifacts under `dist/`, `build/`, or
   `docs/_build/`.
 
@@ -290,18 +274,18 @@ CHANGELOG.md                      Release notes
 - The sample credentials in `docs/contribute/sandbox.md` are invalidated
   examples; do not replace them with real credentials.
 - CI maps `OPS_API_CONSUMER_KEY` and `OPS_API_CONSUMER_SECRET` secrets to
-  `OPS_KEY` and `OPS_SECRET`.
+  `OPS_KEY` and `OPS_SECRET` on the live Python 3.15 lane only.
 
 ### Before Finishing
 
-- Run `make lint` and the relevant pytest tests. Use `make check-ci` when the
-  changed surface warrants a full lint and test pass and OPS credentials are
-  available.
+- Run `make lint` and the relevant offline tests. Run live tests only when the
+  change touches OPS requests or responses, because they spend OPS quota. Use
+  `make check-ci` when the changed surface warrants a full lint and test pass
+  and OPS credentials are available.
 - Do not default to the full suite or repeat a passing check. For fork pull
   requests, CI cannot run credential-dependent live OPS tests because repository
   secrets are unavailable; run applicable live tests locally when credentials
   are available, or report that they were skipped.
-- Update documentation and `CHANGELOG.md` when needed.
 
 [Conventional Commits]: https://www.conventionalcommits.org/en/v1.0.0/
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/

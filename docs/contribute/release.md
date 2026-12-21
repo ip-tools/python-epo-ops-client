@@ -9,7 +9,7 @@ workflow `release-pypi.yml`. See the {ref}`contributing guidelines
 To release the package, exercise those steps:
 
 1. Edit `CHANGELOG.md`, designating a new version. Commit the file using a
-   commit message like `Release 4.1.1`.
+   commit message like `Release v4.1.1`.
 
 2. Create a tag using the new version, including a `v` prefix:
 
