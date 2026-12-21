@@ -26,7 +26,8 @@
     `published_data_search(cql, "1", "25")`. Pass integers instead.
   - Reference types, endpoints, and constituents outside the documented
     lists, and constituents on a `published_data()` endpoint other than
-    `biblio` or `equivalents`.
+    `biblio` or `equivalents`. The `full cycle` constituent spelling, previously
+    listed in the `published_data()` docstring, is rejected; use `full-cycle`.
 - Search ranges and image page numbers accept integer-compatible types.
 - Added the `epo_ops.exceptions.InvalidInput` base class, a `ValueError`
   subclass. `InvalidDate`, `MissingRequiredValue`, and
