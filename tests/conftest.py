@@ -1,6 +1,7 @@
 import pytest
 
 from .helpers import mkcache, mksqlite, mkthrottler
+from .helpers.ops_report import pytest_runtest_makereport  # noqa: F401
 from .secrets import get_secrets_or_skip_tests
 
 
