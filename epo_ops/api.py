@@ -414,6 +414,15 @@ class Client(object):
                 raise
         return response  # pragma: no cover
 
+    def _check_for_exceeded_quota(self, response):
+        warnings.warn(
+            "_check_for_exceeded_quota is deprecated; "
+            "use _check_for_rejection instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self._check_for_rejection(response)
+
     def _make_request(
         self, url, data, extra_headers=None, params=None, use_get=False
     ):
