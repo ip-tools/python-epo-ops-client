@@ -87,8 +87,8 @@ See complete code examples for every OPS service method and response handling.
   legal, number, register, image, and search requests.
 - {ref}`Contributing <contributing>` covers development setup, checks, release
   steps, and the documentation build.
-- The [changelog](changelog.md), [contributors](contributors.md), and
-  [backlog](backlog.md) pages track project history and contributors.
+- The [changelog](changelog.md) and [contributors](contributors.md) pages track
+  project history and contributors.
 
 ## License and acknowledgements
 
@@ -115,7 +115,6 @@ tutorials/index
 contribute/index
 changelog
 contributors
-backlog
 ```
 
 [apache license]: http://www.apache.org/licenses/LICENSE-2.0

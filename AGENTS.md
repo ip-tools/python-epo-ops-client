@@ -48,7 +48,7 @@ epo_ops/middlewares/throttle/     Throttler middleware, throttle helpers, and SQ
 tests/                            Pytest suite and shared fixtures
 tests/helpers/                    Test helper functions and factories
 .agents/skills/                   Vendored agent skills
-docs/                             Sphinx documentation: handbook pages, contributor guides, and backlog
+docs/                             Sphinx documentation: handbook pages and contributor guides
 .github/workflows/                CI test and PyPI release workflows
 CHANGELOG.md                      Release notes
 ```
