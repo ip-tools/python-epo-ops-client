@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" width="720" height="240" role="img" aria-labelledby="title desc">
+  <title id="title">Proposal 01: Patent Folio</title>
+  <desc id="desc">A blue patent document with a folded corner, claim lines, and an amber verification seal next to the python-epo-ops-client wordmark.</desc>
+  <defs>
+    <linearGradient id="p01-sheet" x1="104" y1="52" x2="196" y2="188" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1A5FA8"/>
+      <stop offset="1" stop-color="#17579C"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="240" rx="24" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="718" height="238" rx="23" fill="none" stroke="#D8E4F1" stroke-width="2"/>
+
+  <g>
+    <path d="M104 64 Q104 52 116 52 H170 L196 78 V176 Q196 188 184 188 H116 Q104 188 104 176 Z" fill="url(#p01-sheet)"/>
+    <path d="M170 52 V70 Q170 78 178 78 H196 Z" fill="#74B3FF"/>
+    <rect x="120" y="96" width="60" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+    <rect x="120" y="114" width="44" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.76"/>
+    <rect x="120" y="132" width="52" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.6"/>
+    <circle cx="176" cy="162" r="20" fill="#F4C95D"/>
+    <path d="M167 162 L173 168 L185 155" fill="none" stroke="#0B1B33" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <text x="258" y="114" font-family="'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="600" letter-spacing="0.8" fill="#1A5FA8">python</text>
+  <text x="258" y="164" font-family="'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-2.2" fill="#0B1B33">epo-ops-client</text>
+  <text x="260" y="196" font-family="'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" letter-spacing="1.9" fill="#5A6C84">EUROPEAN PATENT DATA · OPS API</text>
+</svg>

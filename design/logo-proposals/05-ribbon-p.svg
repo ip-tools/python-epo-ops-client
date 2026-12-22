@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" width="720" height="240" role="img" aria-labelledby="title desc">
+  <title id="title">Proposal 05: Ribbon P</title>
+  <desc id="desc">A thick folded ribbon forms the letter P in a teal-to-violet gradient with an amber data dot next to the python-epo-ops-client wordmark.</desc>
+  <defs>
+    <linearGradient id="p05-ribbon" x1="112" y1="62" x2="208" y2="178" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0E9F8E"/>
+      <stop offset="0.55" stop-color="#1A5FA8"/>
+      <stop offset="1" stop-color="#6B469E"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="240" rx="24" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="718" height="238" rx="23" fill="none" stroke="#D8E4F1" stroke-width="2"/>
+
+  <g>
+    <path d="M120 178 V66 C120 60 124 56 130 56 H160 C190 56 208 72 208 94 C208 118 190 134 160 134 H120" fill="none" stroke="url(#p05-ribbon)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="164" cy="95" r="8.5" fill="#F4C95D"/>
+  </g>
+
+  <text x="258" y="114" font-family="'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="600" letter-spacing="0.8" fill="#1A5FA8">python</text>
+  <text x="258" y="164" font-family="'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-2.2" fill="#0B1B33">epo-ops-client</text>
+  <text x="260" y="196" font-family="'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" letter-spacing="1.9" fill="#5A6C84">EUROPEAN PATENT DATA · OPS API</text>
+</svg>

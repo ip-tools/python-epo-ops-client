@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" width="720" height="240" role="img" aria-labelledby="title desc">
+  <title id="title">Proposal 03: Search Lens</title>
+  <desc id="desc">A blue and teal magnifying lens with an amber handle and patent claim lines next to the python-epo-ops-client wordmark.</desc>
+  <defs>
+    <linearGradient id="p03-lens" x1="102" y1="68" x2="186" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1A5FA8"/>
+      <stop offset="1" stop-color="#0E9F8E"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="240" rx="24" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="718" height="238" rx="23" fill="none" stroke="#D8E4F1" stroke-width="2"/>
+
+  <g>
+    <circle cx="142" cy="112" r="42" fill="#F4F8FD" stroke="url(#p03-lens)" stroke-width="13"/>
+    <path d="M174 145 L203 174" fill="none" stroke="#E8A317" stroke-width="16" stroke-linecap="round"/>
+    <rect x="120" y="96" width="44" height="8" rx="4" fill="#0B1B33"/>
+    <rect x="120" y="112" width="32" height="8" rx="4" fill="#17579C"/>
+    <rect x="120" y="128" width="40" height="8" rx="4" fill="#5A6C84"/>
+  </g>
+
+  <text x="258" y="114" font-family="'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="600" letter-spacing="0.8" fill="#1A5FA8">python</text>
+  <text x="258" y="164" font-family="'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-2.2" fill="#0B1B33">epo-ops-client</text>
+  <text x="260" y="196" font-family="'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="600" letter-spacing="1.9" fill="#5A6C84">EUROPEAN PATENT DATA · OPS API</text>
+</svg>
