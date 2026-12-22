@@ -10,6 +10,19 @@ and this project adheres to
 
 ### Added
 
+- **Possible breaking changes:** used `platformdirs` for the default `SQLite`
+  throttle storage and `Dogpile` cache paths, and a `portalocker`-based file
+  lock for the `Dogpile` DBM backend, so the default client works on Windows.
+
+  Existing files under `/var/tmp/python-epo-ops-client/` are no longer read by
+  default; pass `db_path=` to `SQLite` for
+  `/var/tmp/python-epo-ops-client/throttle_history.db`, or a `Dogpile` region
+  configured with `/var/tmp/python-epo-ops-client/cache.dbm`, to keep the old
+  location. The defaults require a writable home directory, such as for
+  service accounts and containers; pass `db_path=` to `SQLite` or `region=` to
+  `Dogpile` to use another location. See
+  [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57) and
+  [#226](https://github.com/ip-tools/python-epo-ops-client/issues/226).
 - Added auto-generated API reference documentation using `sphinx-autodoc2`,
   backed by concise docstrings for the public API.
 - Added the `sphinx-llm` Sphinx addon to publish Markdown versions of pages

@@ -11,17 +11,18 @@ from dogpile.cache import make_region
 from dogpile.cache.api import NO_VALUE
 
 from .... import __version__
+from ....utils import default_cache_dir
 from ...middleware import Middleware
 from .helpers import (
     kwarg_accept_header_handler,
     kwarg_params_handler,
     kwarg_range_header_handler,
 )
+from .locking import PortalockerFileLock
 
 log = logging.getLogger(__name__)
 
-# FIXME: S108 Probable insecure usage of temporary file or directory: "/var/tmp/python-epo-ops-client/cache.dbm"
-DEFAULT_DBM_PATH = "/var/tmp/python-epo-ops-client/cache.dbm"  # noqa: S108
+DEFAULT_DBM_PATH = os.path.join(default_cache_dir(), "cache.dbm")
 DEFAULT_TIMEOUT = 60 * 60 * 24 * 7 * 2  # 2 weeks in seconds
 
 
@@ -38,13 +39,15 @@ class Dogpile(Middleware):
         """Create a cache middleware with optional region and key handlers."""
         if not region:
             dbm_path = os.path.dirname(DEFAULT_DBM_PATH)
-            if not os.path.exists(dbm_path):
-                os.makedirs(dbm_path)
+            os.makedirs(dbm_path, exist_ok=True)
 
             region = make_region().configure(
                 "dogpile.cache.dbm",
                 expiration_time=DEFAULT_TIMEOUT,
-                arguments={"filename": DEFAULT_DBM_PATH},
+                arguments={
+                    "filename": DEFAULT_DBM_PATH,
+                    "lock_factory": PortalockerFileLock,
+                },
             )
         self.region = region
 

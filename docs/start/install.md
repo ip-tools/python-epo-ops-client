@@ -4,7 +4,7 @@
 
 python-epo-ops-client supports the Python versions declared in the package
 metadata, from Python 3.6 through Python 3.15. The CI matrix currently tests
-Python 3.8 and Python 3.15.
+Python 3.8 and 3.15 on Linux, and Python 3.15 on Windows.
 
 ## Install from PyPI
 
@@ -44,5 +44,6 @@ python -c "import epo_ops; print(epo_ops.__version__)"
 
 ## Dependencies
 
-The package installs `requests`, `python-dateutil`, `six`, and `dogpile.cache`
-with bounded version ranges declared in `pyproject.toml`.
+The package installs `requests`, `python-dateutil`, `six`, `platformdirs`,
+`portalocker`, and `dogpile.cache` with bounded version ranges declared in
+`pyproject.toml`.

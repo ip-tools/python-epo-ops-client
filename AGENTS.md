@@ -75,8 +75,9 @@ CHANGELOG.md                      Release notes
 - Package metadata and dependencies live in `pyproject.toml`, with dynamic
   versioning handled by `versioningit`.
 - The CI matrix in `.github/workflows/main.yml` runs the full suite on Python
-  3.8 and 3.15. Only the 3.15 lane receives OPS credentials and runs the live
-  tests; the live tests skip on 3.8. No CI lane tests Python 3.6.
+  3.8 and 3.15 on Linux, and Python 3.15 on Windows. Only the Linux 3.15 lane
+  receives OPS credentials and runs the live tests; the other lanes get no
+  credentials, so their live tests skip. No CI lane tests Python 3.6.
 
 ### Guidelines
 
@@ -149,7 +150,7 @@ CHANGELOG.md                      Release notes
 - The sample credentials in `docs/contribute/sandbox.md` are invalidated
   examples; do not replace them with real credentials.
 - CI maps `OPS_API_CONSUMER_KEY` and `OPS_API_CONSUMER_SECRET` secrets to
-  `OPS_KEY` and `OPS_SECRET` on the live Python 3.15 lane only.
+  `OPS_KEY` and `OPS_SECRET` on the Linux live Python 3.15 lane only.
 
 ### Before Finishing
 

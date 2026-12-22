@@ -1,4 +1,3 @@
-import os
 from random import shuffle
 
 import pytest
@@ -10,7 +9,7 @@ from epo_ops.middlewares.throttle.utils import URLPATTERNS, service_for_url
 @pytest.fixture
 def urls():
     test_urls = [
-        (os.path.join(Client.__service_url_prefix__, path, "xxx"), service)
+        ("/".join([Client.__service_url_prefix__, path, "xxx"]), service)
         for path, service in URLPATTERNS + (("xxx", "other"),)
     ]
     shuffle(test_urls)
