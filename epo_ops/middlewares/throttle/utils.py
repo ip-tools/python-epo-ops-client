@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+"""Helpers for mapping OPS URLs to throttle services."""
 
 import logging
 import re
@@ -18,6 +19,7 @@ URLPATTERNS = (
 
 
 def service_for_url(url):
+    """Return the throttle service name for an OPS URL."""
     for pattern, service in URLPATTERNS:
         if re.search("rest-services/{0}".format(pattern), url):
             return service

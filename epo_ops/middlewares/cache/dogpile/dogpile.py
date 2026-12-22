@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+"""Dogpile cache middleware for OPS responses."""
 
 from __future__ import absolute_import
 
@@ -25,9 +26,12 @@ DEFAULT_TIMEOUT = 60 * 60 * 24 * 7 * 2  # 2 weeks in seconds
 
 
 class Dogpile(Middleware):
+    """Cache successful OPS responses using dogpile.cache."""
+
     def __init__(
         self, region=None, kwargs_handlers=None, http_status_codes=None
     ):
+        """Create a cache middleware with optional region and key handlers."""
         if not region:
             dbm_path = os.path.dirname(DEFAULT_DBM_PATH)
             if not os.path.exists(dbm_path):
@@ -58,6 +62,7 @@ class Dogpile(Middleware):
         self.http_status_codes = http_status_codes
 
     def generate_key(self, *args, **kwargs):
+        """Build a cache key from the URL, data, and configured handlers."""
         key = ["epo-ops-{0}".format(__version__)] + list(map(str, args))
 
         for handler in self.kwargs_handlers:
@@ -68,9 +73,11 @@ class Dogpile(Middleware):
         return "|".join(key)
 
     def is_response_cacheable(self, response):
+        """Return whether a response status code may be cached."""
         return response.status_code in self.http_status_codes
 
     def process_request(self, env, url, data, **kwargs):
+        """Look up a cached response before the request proceeds."""
         key = self.generate_key(url, data, **kwargs)
         env["cache-key"] = key
         response = self.region.get(key)
@@ -80,6 +87,7 @@ class Dogpile(Middleware):
         return url, data, kwargs
 
     def process_response(self, env, response):
+        """Store a cacheable response after the request completes."""
         if (not env["from-cache"]) and self.is_response_cacheable(response):
             self.region.set(env["cache-key"], response)
             env["is-cached"] = True

@@ -2,7 +2,8 @@
 
 ## In progress
 
-- Added auto-generated API reference documentation using `sphinx-autodoc2`.
+- Added auto-generated API reference documentation using `sphinx-autodoc2`,
+  backed by concise docstrings for the public API.
 
 ## 4.5.0 (2026-12-22)
 

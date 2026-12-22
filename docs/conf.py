@@ -103,7 +103,10 @@ autodoc2_packages = [
 ]
 autodoc2_output_dir = "apidocs"
 autodoc2_render_plugin = "myst"
-autodoc2_hidden_objects = ["dunder", "private", "inherited"]
+autodoc2_docstring_parser_regexes = [
+    (r".*", "myst"),
+]
+autodoc2_hidden_objects = ["undoc", "dunder", "private", "inherited"]
 
 # Configure sphinx-copybutton
 copybutton_remove_prompts = True
