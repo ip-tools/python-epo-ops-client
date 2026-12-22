@@ -107,6 +107,7 @@ copybutton_prompt_is_regexp = True
 
 # Configure sphinx-llm.
 llms_txt_full_build = True
+llms_txt_build_parallel = True
 
 # The Markdown builder preserves these node types as source text. Suppress its
 # warnings because documentation builds treat warnings as errors.
