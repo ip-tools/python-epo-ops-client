@@ -3,8 +3,8 @@
 # Contributing
 
 Contributions are welcome and credit is given to all contributors. Report bugs
-or propose features in the [issue tracker][Issues], pick an item from the
-[backlog](../backlog.md), or prepare a patch from a development checkout.
+or propose features in the [issue tracker][Issues], or prepare a patch from a
+development checkout.
 
 ## Development environment
 
@@ -71,8 +71,7 @@ Documentation pages live under `docs/`:
 - `docs/start/` covers installation, quickstart, and the Python API.
 - `docs/concept/` explains the request lifecycle and middlewares.
 - `docs/contribute/` covers development, sandbox, and release instructions.
-- `docs/changelog.md`, `docs/contributors.md`, and `docs/backlog.md` track
-  project history and planning.
+- `docs/changelog.md` and `docs/contributors.md` track project history.
 
 See the [contributors](../contributors.md) page for the people behind
 python-epo-ops-client.

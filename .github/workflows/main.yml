@@ -34,12 +34,12 @@ jobs:
         exclude:
           - os: "windows-latest"
             python-version: "3.8"
-        # Only the newest Python on Linux calls live OPS, to spend less of its
-        # quota. The other lanes get no credentials, so their live tests skip.
+        # Live OPS tests are temporarily disabled because OPS throttling blocks
+        # make them unreliable on CI. Set `live: true` to enable them again.
         include:
           - os: "ubuntu-24.04"
             python-version: "3.15"
-            live: true
+            live: false
 
     env:
       OS: ${{ matrix.os }}
