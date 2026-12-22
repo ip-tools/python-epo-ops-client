@@ -32,8 +32,8 @@ middleware processing, and OPS response handling before returning a
 The client requests a token from the OPS authentication endpoint with the
 `client_credentials` grant type. If OPS responds with HTTP 400 and an
 `invalid_access_token` message, the client acquires a new token and retries the
-request. Each such response triggers another renewal and retry, so there is no
-fixed retry limit.
+request once. If OPS rejects the new token too, the client handles that response
+like any other HTTP 400 error.
 
 The retry repeats the original request with the new token. It keeps the HTTP
 method, the search range, and the image format.

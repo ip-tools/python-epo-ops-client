@@ -40,6 +40,7 @@ and this project adheres to
 
 - Fixed the retry after an expired access token. It dropped the search range
   and the image format, and sent `family` requests as POST instead of GET.
+  The client now retries once, instead of without a limit.
 
 ## [4.5.0] - 2026-12-22
 

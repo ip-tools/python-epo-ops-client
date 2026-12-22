@@ -1,6 +1,7 @@
 """Tests for the retry after OPS rejects an expired access token."""
 
 import pytest
+import requests
 import responses
 
 from epo_ops.models import Docdb
@@ -62,6 +63,25 @@ def test_retry_repeats_the_rejected_request(
     ]
     assert retried.headers["Authorization"] == "Bearer renewed"
     assert describe(retried) == describe(rejected)
+
+
+def test_second_rejection_reaches_the_caller(offline_client):
+    with responses.RequestsMock() as ops:
+        ops.post(
+            "https://ops.epo.org/3.2/auth/accesstoken",
+            json={"access_token": "rejected", "expires_in": 1200},
+        )
+        rejection = ops.get(
+            SERVICES_URL + "family/publication/docdb/(EP).(1000000).(A1)",
+            status=400,
+            body="<error><message>invalid_access_token</message></error>",
+        )
+
+        with pytest.raises(requests.HTTPError) as error:
+            offline_client.family("publication", Docdb("1000000", "EP", "A1"))
+
+        assert error.value.response.status_code == 400
+        assert rejection.call_count == 2
 
 
 def describe(request):

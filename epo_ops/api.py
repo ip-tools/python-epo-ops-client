@@ -344,7 +344,13 @@ class Client(object):
         return self._check_for_rejection(response)
 
     def _make_request(
-        self, url, data, extra_headers=None, params=None, use_get=False
+        self,
+        url,
+        data,
+        extra_headers=None,
+        params=None,
+        use_get=False,
+        is_retry=False,
     ):
         token = "Bearer {0}".format(self.access_token.token)
         headers = {
@@ -360,10 +366,15 @@ class Client(object):
         response = request_method(
             url, data=data, headers=headers, params=params
         )
-        if self._is_token_expired(response):
+        if not is_retry and self._is_token_expired(response):
             self._acquire_token()
             return self._make_request(
-                url, data, extra_headers, params=params, use_get=use_get
+                url,
+                data,
+                extra_headers,
+                params=params,
+                use_get=use_get,
+                is_retry=True,
             )
         response = self._check_for_rejection(response)
         if self.raise_for_status:
