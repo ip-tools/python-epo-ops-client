@@ -9,6 +9,7 @@ credentials and trim each response to what the client and the tests read.
 import json
 import logging
 import re
+import threading
 from xml.dom import minidom
 
 import pytest
@@ -59,14 +60,18 @@ KEEP_LISTS = (
 )  # fmt: skip
 
 
+# vcrpy passes only the response to the response hook, so the request hook keeps
+# the URI. Each thread keeps its own, so overlapping requests don't mix.
+_exchange = threading.local()
+
+
 @pytest.fixture
 def vcr_config():
     """Configure how `pytest-recording` records and replays."""
-    hooks = RecordingHooks()
     return {
         "filter_headers": ["Authorization"],
-        "before_record_request": hooks.remember_uri,
-        "before_record_response": hooks.trim,
+        "before_record_request": remember_uri,
+        "before_record_response": trim,
         "decode_compressed_response": True,
         "match_on": [
             "method",
@@ -76,39 +81,31 @@ def vcr_config():
             "path",
             "query",
             "body",
-            "ops_range",
+            "ops_headers",
         ],
     }
 
 
 def pytest_recording_configure(vcr):
     """Register the matcher that `vcr_config` names."""
-    vcr.register_matcher("ops_range", match_ops_range)
+    vcr.register_matcher("ops_headers", match_ops_headers)
 
 
-def match_ops_range(request, recorded):
-    """Tell apart requests that differ only in the range they ask for."""
-    for name in ("X-OPS-Range", "Range"):
+def match_ops_headers(request, recorded):
+    """Tell apart requests that differ only in their range or media type."""
+    for name in ("X-OPS-Range", "Range", "Accept"):
         assert request.headers.get(name) == recorded.headers.get(name), name
 
 
-class RecordingHooks:
-    """
-    Trim responses by the service that sent them.
+def remember_uri(request):
+    """Keep the URI for `trim`, which vcrpy calls next in the same thread."""
+    _exchange.uri = request.uri
+    return request
 
-    vcrpy passes only the response to the response hook. It always calls the
-    request hook for the same exchange first, so that hook keeps the URI.
-    """
 
-    def __init__(self):
-        self.uri = None
-
-    def remember_uri(self, request):
-        self.uri = request.uri
-        return request
-
-    def trim(self, response):
-        return trim_response(self.uri, response)
+def trim(response):
+    """Trim a response by the service that sent it."""
+    return trim_response(_exchange.uri, response)
 
 
 def trim_response(uri, response):
@@ -165,7 +162,14 @@ def _trim_body(uri, body, content_type):
         if not content_type.endswith("/tiff"):
             raise ValueError("No placeholder for {0}".format(content_type))
         return TIFF_PLACEHOLDER
-    return _trim_xml(body, _keep_list(uri))
+    keep = _keep_list(uri)
+    if content_type and "xml" not in content_type:
+        raise ValueError(
+            "Only XML bodies can be trimmed, not {0}: {1}".format(
+                content_type, uri
+            )
+        )
+    return _trim_xml(body, keep)
 
 
 def _trim_token(body):

@@ -8,12 +8,14 @@ from pathlib import Path
 import pytest
 import vcr
 import yaml
+from vcr.request import Request
 
 from epo_ops import Client
 
+from . import recording
 from .helpers import mkthrottler
 from .helpers.api_helpers import find_range
-from .recording import find_violations, trim_response
+from .recording import find_violations, match_ops_headers, trim_response
 
 AUTH_URL = "https://ops.epo.org/3.2/auth/accesstoken"
 SERVICES_URL = "https://ops.epo.org/3.2/rest-services/"
@@ -198,6 +200,31 @@ def test_trim_rejects_what_it_has_no_rule_for():
         trim("classification/cpc/A01B", b"<data/>")
     with pytest.raises(ValueError, match="No placeholder"):
         trim("published-data/images", b"%PDF", Content_Type="application/pdf")
+    with pytest.raises(ValueError, match="Only XML .* application/json"):
+        trim("family", b"{}", Content_Type="application/json")
+
+
+def test_hooks_keep_overlapping_requests_apart():
+    recording.remember_uri(Request("POST", SERVICES_URL + "family", None, {}))
+
+    # A second thread sends its request before the first response arrives.
+    register = Request("POST", SERVICES_URL + "register", None, {})
+    other = threading.Thread(target=recording.remember_uri, args=(register,))
+    other.start()
+    other.join()
+
+    trimmed = recording.trim(make_response(FAMILY_BODY))
+    assert b"patent-family" in trimmed["body"]["string"]
+
+
+@pytest.mark.parametrize("name", ["X-OPS-Range", "Range", "Accept"])
+def test_match_tells_requests_apart_by_header(name):
+    def make_request(value):
+        return Request("POST", SERVICES_URL + "family", None, {name: value})
+
+    match_ops_headers(make_request("a"), make_request("a"))
+    with pytest.raises(AssertionError, match=name):
+        match_ops_headers(make_request("a"), make_request("b"))
 
 
 @pytest.fixture
