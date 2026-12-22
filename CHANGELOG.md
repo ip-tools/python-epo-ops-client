@@ -15,6 +15,10 @@
   `Dogpile` to use another location. See
   [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57) and
   [#226](https://github.com/ip-tools/python-epo-ops-client/issues/226).
+- Added auto-generated API reference documentation using `sphinx-autodoc2`,
+  backed by concise docstrings for the public API.
+- Added the `sphinx-llm` Sphinx addon to publish Markdown versions of pages
+  and `llms.txt` and `llms-full.txt` indexes for LLM consumption.
 
 ## 4.5.0 (2026-12-22)
 
