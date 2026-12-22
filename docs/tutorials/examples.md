@@ -85,9 +85,10 @@ forward_citations = client.published_data_search("ct=EP1000000")
 ```
 
 Use the `ex` or `op` CQL indexes for citations made during examination or
-opposition. See the [EPO OPS search queries FAQ][ops-search-faq] for details.
+opposition. See the [OPS reference guide][ops-guide] for the CQL index
+catalogue.
 
-[ops-search-faq]: https://www.epo.org/en/service-support/faq/searching-patents/open-patent-services/search-queries-tips-and-tricks/how-do-i
+[ops-guide]: https://link.epo.org/web/web-services/ops/en-ops-v3.2-documentation-version-1.3.21.pdf
 
 ### Description and claims
 

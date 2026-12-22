@@ -103,12 +103,16 @@ from pathlib import Path
 from dogpile.cache import make_region
 
 import epo_ops
+from epo_ops.middlewares.cache.dogpile.locking import PortalockerFileLock
 
 cache_path = Path.home() / "epo-ops-cache.dbm"
 region = make_region().configure(
     "dogpile.cache.dbm",
     expiration_time=60 * 60 * 24 * 14,  # two weeks
-    arguments={"filename": str(cache_path)},
+    arguments={
+        "filename": str(cache_path),
+        "lock_factory": PortalockerFileLock,
+    },
 )
 client = epo_ops.Client(
     key="key",
