@@ -134,5 +134,5 @@ myst_enable_extensions = [
 ]
 myst_substitutions = {}
 myst_html_meta = {
-    "google-site-verification": "kDH2Ws762oLwf5V3l-fGrYR9-lgLF6S_Bpd4Dairh7A",
+    "google-site-verification": "ljmbBMBk5ITQYaCndgOm9UGekirvkS_1sBSl77mLv8E",
 }
