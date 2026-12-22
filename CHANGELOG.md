@@ -3,7 +3,7 @@
 ## In progress
 
 - Added the `sphinx-llm` Sphinx addon to publish Markdown versions of pages
-  and `llms.txt` indexes for LLM consumption.
+  and `llms.txt` and `llms-full.txt` indexes for LLM consumption.
 
 ## 4.5.0 (2026-12-22)
 
