@@ -32,8 +32,10 @@ SQLite backend, records older than one minute are pruned, so a retry interval
 longer than one minute is not honored in full by later requests.
 
 The default storage is `SQLite`, which keeps a one-minute rolling window of
-throttle history in `/var/tmp/python-epo-ops-client/throttle_history.db`. You
-can pass a custom `Storage` implementation to `Throttler`:
+throttle history in `throttle_history.db` under the platform-specific user state
+directory returned by
+`platformdirs.user_state_dir("python-epo-ops-client", appauthor=False)`. You can
+pass a custom `Storage` implementation to `Throttler`:
 
 ```python
 from epo_ops.middlewares import Throttler
@@ -49,8 +51,10 @@ throttling headers from a response.
 ## Dogpile cache
 
 `Dogpile` is an optional cache middleware based on
-[dogpile.cache][]. By default it creates a DBM backend region with a timeout of
-two weeks. It takes three optional arguments:
+[dogpile.cache][]. By default it creates a DBM backend region in `cache.dbm`
+under the platform-specific user cache directory returned by
+`platformdirs.user_cache_dir("python-epo-ops-client", appauthor=False)`, with a
+timeout of two weeks. It takes three optional arguments:
 
 - `region`: A configured dogpile.cache `Region`.
 - `kwargs_handlers`: Handlers that extract request elements for the cache key.

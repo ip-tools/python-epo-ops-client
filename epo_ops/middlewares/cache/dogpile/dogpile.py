@@ -10,6 +10,7 @@ from dogpile.cache import make_region
 from dogpile.cache.api import NO_VALUE
 
 from .... import __version__
+from ....utils import default_cache_dir
 from ...middleware import Middleware
 from .helpers import (
     kwarg_accept_header_handler,
@@ -19,8 +20,7 @@ from .helpers import (
 
 log = logging.getLogger(__name__)
 
-# FIXME: S108 Probable insecure usage of temporary file or directory: "/var/tmp/python-epo-ops-client/cache.dbm"
-DEFAULT_DBM_PATH = "/var/tmp/python-epo-ops-client/cache.dbm"  # noqa: S108
+DEFAULT_DBM_PATH = os.path.join(default_cache_dir(), "cache.dbm")
 DEFAULT_TIMEOUT = 60 * 60 * 24 * 7 * 2  # 2 weeks in seconds
 
 

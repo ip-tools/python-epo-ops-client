@@ -1,7 +1,9 @@
+import os
 from urllib.parse import parse_qs, urlparse
 
 import pytest
 import responses
+from platformdirs import user_cache_dir
 
 import epo_ops
 from epo_ops.api import Client
@@ -28,6 +30,9 @@ def http_status_codes(request):
 def test_default_instantiation():
     d = Dogpile()
     assert d.region.backend.filename == dogpile.DEFAULT_DBM_PATH
+    assert dogpile.DEFAULT_DBM_PATH == os.path.join(
+        user_cache_dir("python-epo-ops-client", appauthor=False), "cache.dbm"
+    )
 
 
 def test_generate_key(module_cache):

@@ -44,5 +44,5 @@ python -c "import epo_ops; print(epo_ops.__version__)"
 
 ## Dependencies
 
-The package installs `requests`, `python-dateutil`, `six`, and `dogpile.cache`
-with bounded version ranges declared in `pyproject.toml`.
+The package installs `requests`, `python-dateutil`, `six`, `platformdirs`, and
+`dogpile.cache` with bounded version ranges declared in `pyproject.toml`.

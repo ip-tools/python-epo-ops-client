@@ -2,6 +2,11 @@
 
 ## In progress
 
+- Used `platformdirs` for the default `SQLite` throttle storage and `Dogpile`
+  cache paths so the default client works on Windows. See
+  [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57) and
+  [#226](https://github.com/ip-tools/python-epo-ops-client/issues/226).
+
 ## 4.5.0 (2026-12-22)
 
 - Added `ThrottlingControlQuotaExceeded`, raised when OPS rejects a request

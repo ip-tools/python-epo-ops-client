@@ -11,7 +11,7 @@ from itertools import cycle
 
 from dateutil.parser import parse
 
-from ....utils import makedirs, now
+from ....utils import default_state_dir, makedirs, now
 from .storage import Storage
 
 log = logging.getLogger(__name__)
@@ -23,8 +23,7 @@ def convert_timestamp(ts):
 
 sqlite3.register_converter("timestamp", convert_timestamp)
 
-# FIXME: S108 Probable insecure usage of temporary file or directory: "/var/tmp/python-epo-ops-client/cache.dbm"
-DEFAULT_DB_PATH = "/var/tmp/python-epo-ops-client/throttle_history.db"  # noqa: S108
+DEFAULT_DB_PATH = os.path.join(default_state_dir(), "throttle_history.db")
 
 
 class SQLite(Storage):
