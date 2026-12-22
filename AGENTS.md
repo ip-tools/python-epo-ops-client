@@ -40,7 +40,6 @@ running it with credentials in `.env` spends OPS quota.
 epo_ops/api.py                    Client and OPS service request methods
 epo_ops/models.py                 Docdb, Epodoc, Original, AccessToken, and Request models
 epo_ops/exceptions.py             Custom query and OPS quota exceptions
-epo_ops/validator.py              Request argument validation behind Client.validate
 epo_ops/utils.py                  Shared helpers
 epo_ops/__version__.py            Package version loaded via importlib.metadata
 epo_ops/middlewares/middleware.py Middleware base class
@@ -58,9 +57,6 @@ CHANGELOG.md                      Release notes
   `image`, `legal`, `number`, `published_data`, `published_data_search`,
   `register`, and `register_search`. New services follow the existing method
   and request-helper patterns in `api.py`.
-- Each `Client` service method validates its arguments through
-  `self.validate.<check>` before it sends a request. New service methods do the
-  same, and new checks go in `epo_ops/validator.py`.
 - Requests and responses pass through `client.middlewares` in order for requests
   and reverse order for responses. Each middleware subclasses
   `middlewares.Middleware` and implements `process_request` and
@@ -73,8 +69,9 @@ CHANGELOG.md                      Release notes
   403 to `http_status_codes` because expired-token and quota errors must not be
   cached.
 - Custom query errors and quota exceptions live in `epo_ops.exceptions`. Query
-  errors subclass `InvalidInput`, a `ValueError`. `raise_for_status` defaults
-  to true and can be disabled on the client.
+  errors subclass `ValueError`, and quota exceptions subclass
+  `requests.HTTPError`. `raise_for_status` defaults to true and can be disabled
+  on the client.
 - Package metadata and dependencies live in `pyproject.toml`, with dynamic
   versioning handled by `versioningit`.
 - The CI matrix in `.github/workflows/main.yml` runs the full suite on Python
@@ -88,8 +85,8 @@ CHANGELOG.md                      Release notes
 - **Middleware contract.** Preserve middleware request ordering and reverse
   response ordering when adding or modifying middlewares.
 - **Errors.** Raise the existing exceptions from `epo_ops.exceptions` for query
-  errors and OPS quota conditions. A new query error subclasses `InvalidInput`
-  and is raised before any request is sent, never as a bare `ValueError`.
+  errors and OPS quota conditions. A new query error gets its own `ValueError`
+  subclass in `epo_ops.exceptions`, never a bare `ValueError`.
   Preserve `requests.HTTPError` behavior for failed HTTP responses.
 - **Public API changes.** Update every in-repo consumer, README sections, and
   affected documentation.
@@ -115,15 +112,15 @@ CHANGELOG.md                      Release notes
 - Tests are flat `tests/test_*.py` modules, except `tests/middlewares/`, which
   mirrors `epo_ops/middlewares/`. Shared fixtures live in `tests/conftest.py`
   and helpers in `tests/helpers/`.
-- Live tests use the `default_client`, `cached_client`, or `clients` fixtures.
-  These call `get_secrets_or_skip_tests`, read `OPS_KEY` and `OPS_SECRET` from
-  the environment or `.env`, and spend OPS quota. They skip without credentials.
-- Offline tests use the `offline_client` or `offline_cached_client` fixtures,
-  which carry dummy credentials, and mock HTTP with `responses`. Prefer offline
-  tests for new behavior.
-- Request-validation tests in `tests/test_client_validation.py` use the
-  `recording_client` fixture. It replaces the HTTP call with a recorder, so the
-  tests make no network call.
+- Live tests use the `default_client`, `cached_client`, `clients`, or
+  `reset_cached_clients` fixtures. These call `get_secrets_or_skip_tests`, read
+  `OPS_KEY` and `OPS_SECRET` from the environment or `.env`, and spend OPS
+  quota. They skip without credentials.
+- Offline tests that send requests mock HTTP with `responses`. Use the
+  `offline_client` or `offline_cached_client` fixtures, which carry dummy
+  credentials, or build a `Client("key", "secret")` when the test needs its own
+  middlewares or options. Tests of models and helpers need no `Client`. Prefer
+  offline tests for new behavior.
 - Do not hard-code credentials in tests.
 - `pyproject.toml` configures pytest with coverage reporting. `make test` reruns
   the last failed tests, or the full suite when none failed; use `make test-ci`
