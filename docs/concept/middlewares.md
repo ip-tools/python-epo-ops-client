@@ -46,7 +46,9 @@ You can find that path here on different systems:
 
 The paths in the table are defaults. On Linux, setting `XDG_STATE_HOME`
 overrides the default location. To share throttle history across workers or
-rolling versions, configure the same `db_path` on every client.
+rolling versions, configure the same `db_path` on every client. The default
+location must be writable; with a read-only home directory, such as for service
+accounts or containers, pass a writable path to `SQLite(db_path=...)`.
 
 You can pass a custom `Storage` implementation to `Throttler`:
 
@@ -79,7 +81,9 @@ You can find that path here on different systems:
 | Windows | `%LOCALAPPDATA%\python-epo-ops-client\Cache` |
 
 The paths in the table are defaults. On Linux, setting `XDG_CACHE_HOME`
-overrides the default location.
+overrides the default location. The default location must be writable; with a
+read-only home directory, such as for service accounts or containers, pass a
+`region` configured with a writable location.
 
 It takes three optional arguments:
 

@@ -9,7 +9,9 @@
   `db_path=` to `SQLite` for
   `/var/tmp/python-epo-ops-client/throttle_history.db`, or a `Dogpile` region
   configured with `/var/tmp/python-epo-ops-client/cache.dbm`, to keep the old
-  location. See
+  location. The defaults require a writable home directory, such as for
+  service accounts and containers; pass `db_path=` to `SQLite` or `region=` to
+  `Dogpile` to use another location. See
   [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57) and
   [#226](https://github.com/ip-tools/python-epo-ops-client/issues/226).
 

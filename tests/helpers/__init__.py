@@ -25,6 +25,7 @@ def mksqlite(request):
     from epo_ops.middlewares.throttle.storages import SQLite, sqlite
 
     db = SQLite(mkfile(request))
+    request.addfinalizer(db.db.close)
     assert db.db_path != sqlite.DEFAULT_DB_PATH
     return db
 
