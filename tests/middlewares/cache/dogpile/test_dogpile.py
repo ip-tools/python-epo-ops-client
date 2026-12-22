@@ -189,11 +189,18 @@ def test_get_and_post_requests_are_cached_separately(module_cache):
 def test_generate_key_override_keeps_working(module_cache):
     class Cache(Dogpile):
         def generate_key(self, url, data, **kwargs):
-            return "custom|{0}".format(url)
+            return "custom"
 
     url = "https://ops.epo.org/3.2/rest-services/y"
+    other_url = "https://ops.epo.org/3.2/rest-services/z"
     responses.add(responses.GET, url, body="get")
+    responses.add(responses.GET, other_url, body="other")
+    responses.add(responses.POST, url, body="post")
     request = Request([Cache(module_cache.region)])
 
     assert request.get(url).text == "get"
-    assert module_cache.region.get("GET|custom|{0}".format(url)).text == "get"
+    # The override gives both URLs one key, so this is served from the cache.
+    assert request.get(other_url).text == "get"
+    # The method still separates entries that share an overridden key.
+    assert request.post(url).text == "post"
+    assert len(responses.calls) == 2
