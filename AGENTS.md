@@ -75,9 +75,8 @@ CHANGELOG.md                      Release notes
 - Package metadata and dependencies live in `pyproject.toml`, with dynamic
   versioning handled by `versioningit`.
 - The CI matrix in `.github/workflows/main.yml` runs the full suite on Python
-  3.8 and 3.15 on Linux, and Python 3.15 on Windows. Only the Linux 3.15 lane
-  receives OPS credentials and runs the live tests; the other lanes get no
-  credentials, so their live tests skip. No CI lane tests Python 3.6.
+  3.8 and 3.15 on Linux, and Python 3.15 on Windows. Every lane replays recorded
+  OPS responses and gets no OPS credentials. No CI lane tests Python 3.6.
 
 ### Guidelines
 
