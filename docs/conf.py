@@ -25,6 +25,7 @@ extensions = [
     "myst_parser",
     "sphinx_copybutton",
     "sphinx_design",
+    "sphinx_llm.txt",
     "sphinx_reredirects",
     "sphinx_sitemap",
     "sphinxext.opengraph",
@@ -103,6 +104,14 @@ copybutton_prompt_text = (
     r">>> |\.\.\. |\$ |sh\$ |PS> |In \[\d*\]: | {2,5}\.\.\.: | {5,8}: "
 )
 copybutton_prompt_is_regexp = True
+
+# Configure sphinx-llm.
+# The Markdown builder preserves these node types as source text. Suppress its
+# warnings because documentation builds treat warnings as errors.
+llms_txt_suppress_unknown_node_warnings = [
+    "meta",
+    "PassthroughTextElement",
+]
 
 # Configure sphinxext-opengraph
 ogp_site_url = "https://python-epo-ops-client.readthedocs.io/"
