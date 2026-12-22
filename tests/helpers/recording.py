@@ -33,6 +33,13 @@ KEEP_HEADERS = {
     "x-throttling-control",
 }
 
+# The throttler obeys recorded headers, so a replay would wait as long as OPS
+# asked for during the recording. The throttler's own tests cover low limits.
+CALM_THROTTLE_STATUS = (
+    "idle (images=green:1000, inpadoc=green:1000, other=green:1000, "
+    "retrieval=green:1000, search=green:1000)"
+)
+
 # The smallest TIFF: a header plus an image directory without entries.
 TIFF_PLACEHOLDER = b"II*\x00\x08\x00\x00\x00" + b"\x00" * 6
 
@@ -134,9 +141,13 @@ def trim_response(uri, response):
         return dict(response, headers=headers)
 
     trimmed = _trim_body(uri, body, _header(response, "Content-Type"))
+    replaced = {
+        "content-length": str(len(trimmed)),
+        "x-throttling-control": CALM_THROTTLE_STATUS,
+    }
     for name in headers:
-        if name.lower() == "content-length":
-            headers[name] = [str(len(trimmed))]
+        if name.lower() in replaced:
+            headers[name] = [replaced[name.lower()]]
     return dict(response, headers=headers, body={"string": trimmed})
 
 
@@ -158,7 +169,7 @@ def find_violations(path):
                 violations.append(
                     "untrimmed {0}: {1}".format(part, request.uri)
                 )
-        # The throttler obeys recorded headers. After a black status, a
+        # An error response keeps its throttle status. After a black one, a
         # replayed test would sleep for the recorded Retry-After.
         if "black" in _header(response, "X-Throttling-Control"):
             violations.append("black throttle status: " + request.uri)

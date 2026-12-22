@@ -129,8 +129,7 @@ Record a test again only for one of these reasons:
 - A keep list in `tests/helpers/recording.py` has changed for the service.
 - OPS has changed. Then record every test of that service again.
 
-Recording files do not expire. Record while OPS is calm: a replayed test waits
-between requests as long as the recorded `X-Throttling-Control` header asks.
+Recording files do not expire.
 
 #### Run tests against live OPS
 
@@ -155,6 +154,8 @@ disk:
   is redacted.
 - **Response headers:** only those that the client or the tests read remain. OPS
   also sends your IP address, cookies, and your quota use.
+- **Throttle status:** a fixed calm status replaces the real one, so a replayed
+  test does not wait. Tests of the throttler make up their own limits.
 - **XML bodies:** only the elements and attributes that the tests check remain,
   because the [OPS terms do not allow publishing OPS data][trimming decision].
 - **Images:** a tiny placeholder replaces the image.

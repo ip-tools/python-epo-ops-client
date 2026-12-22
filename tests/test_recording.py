@@ -14,7 +14,12 @@ from epo_ops import Client
 
 from .helpers import mkthrottler, recording
 from .helpers.api_helpers import find_range
-from .helpers.recording import find_violations, match_ops_headers, trim_response
+from .helpers.recording import (
+    CALM_THROTTLE_STATUS,
+    find_violations,
+    match_ops_headers,
+    trim_response,
+)
 
 AUTH_URL = "https://ops.epo.org/3.2/auth/accesstoken"
 SERVICES_URL = "https://ops.epo.org/3.2/rest-services/"
@@ -181,6 +186,18 @@ def test_trim_updates_content_length():
     assert trimmed["headers"] == {
         "content-length": [str(len(trimmed["body"]["string"]))],
         "X-API": ["ops-v3.2"],
+    }
+
+
+def test_trim_replaces_throttle_status():
+    response = make_response(
+        SEARCH_BODY, X_Throttling_Control="overloaded (search=green:5)"
+    )
+
+    trimmed = trim_response(SERVICES_URL + "published-data/search", response)
+
+    assert trimmed["headers"] == {
+        "X-Throttling-Control": [CALM_THROTTLE_STATUS]
     }
 
 

@@ -54,8 +54,8 @@ interactions:
       x-api:
       - ops-v3.2
       x-throttling-control:
-      - overloaded (images=green:50, inpadoc=green:30, other=green:1000, retrieval=green:50,
-        search=green:5)
+      - idle (images=green:1000, inpadoc=green:1000, other=green:1000, retrieval=green:1000,
+        search=green:1000)
     status:
       code: 200
       message: OK
