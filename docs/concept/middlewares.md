@@ -44,10 +44,9 @@ You can find that path here on different systems:
 | macOS | `~/Library/Application Support/python-epo-ops-client` |
 | Windows | `%LOCALAPPDATA%\python-epo-ops-client` |
 
-The paths in the table are defaults. On Linux and macOS, setting
-`XDG_STATE_HOME` overrides the default location. To share throttle history
-across workers or rolling versions, configure the same `db_path` on every
-client.
+The paths in the table are defaults. On Linux, setting `XDG_STATE_HOME`
+overrides the default location. To share throttle history across workers or
+rolling versions, configure the same `db_path` on every client.
 
 You can pass a custom `Storage` implementation to `Throttler`:
 
@@ -68,7 +67,8 @@ throttling headers from a response.
 [dogpile.cache][]. By default it creates a DBM backend region in `cache.dbm`
 under the platform-specific user cache directory returned by
 `platformdirs.user_cache_dir("python-epo-ops-client", appauthor=False)`, with a
-timeout of two weeks.
+timeout of two weeks. The DBM backend uses a `portalocker`-based file lock so
+the cache works across platforms, including Windows.
 
 You can find that path here on different systems:
 
@@ -78,8 +78,8 @@ You can find that path here on different systems:
 | macOS | `~/Library/Caches/python-epo-ops-client` |
 | Windows | `%LOCALAPPDATA%\python-epo-ops-client\Cache` |
 
-The paths in the table are defaults. On Linux and macOS, setting
-`XDG_CACHE_HOME` overrides the default location.
+The paths in the table are defaults. On Linux, setting `XDG_CACHE_HOME`
+overrides the default location.
 
 It takes three optional arguments:
 

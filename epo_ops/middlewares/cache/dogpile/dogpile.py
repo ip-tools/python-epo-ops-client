@@ -17,6 +17,7 @@ from .helpers import (
     kwarg_params_handler,
     kwarg_range_header_handler,
 )
+from .locking import PortalockerFileLock
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +36,10 @@ class Dogpile(Middleware):
             region = make_region().configure(
                 "dogpile.cache.dbm",
                 expiration_time=DEFAULT_TIMEOUT,
-                arguments={"filename": DEFAULT_DBM_PATH},
+                arguments={
+                    "filename": DEFAULT_DBM_PATH,
+                    "lock_factory": PortalockerFileLock,
+                },
             )
         self.region = region
 
