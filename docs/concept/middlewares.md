@@ -44,6 +44,11 @@ You can find that path here on different systems:
 | macOS | `~/Library/Application Support/python-epo-ops-client` |
 | Windows | `%LOCALAPPDATA%\python-epo-ops-client` |
 
+The paths in the table are defaults. On Linux and macOS, setting
+`XDG_STATE_HOME` overrides the default location. To share throttle history
+across workers or rolling versions, configure the same `db_path` on every
+client.
+
 You can pass a custom `Storage` implementation to `Throttler`:
 
 ```python
@@ -72,6 +77,9 @@ You can find that path here on different systems:
 | Linux | `~/.cache/python-epo-ops-client` |
 | macOS | `~/Library/Caches/python-epo-ops-client` |
 | Windows | `%LOCALAPPDATA%\python-epo-ops-client\Cache` |
+
+The paths in the table are defaults. On Linux and macOS, setting
+`XDG_CACHE_HOME` overrides the default location.
 
 It takes three optional arguments:
 

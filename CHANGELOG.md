@@ -3,7 +3,11 @@
 ## In progress
 
 - Used `platformdirs` for the default `SQLite` throttle storage and `Dogpile`
-  cache paths so the default client works on Windows. See
+  cache paths so the default client works on Windows. Existing files under
+  `/var/tmp/python-epo-ops-client/` are no longer read by default; pass
+  `db_path=` to `SQLite` or `region=` to `Dogpile` to keep the old location
+  (`/var/tmp/python-epo-ops-client/throttle_history.db` or
+  `/var/tmp/python-epo-ops-client/cache.dbm`). See
   [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57) and
   [#226](https://github.com/ip-tools/python-epo-ops-client/issues/226).
 
