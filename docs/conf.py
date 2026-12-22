@@ -56,6 +56,8 @@ html_title = "python-epo-ops-client"
 
 html_theme_options = {
     "sidebar_hide_name": False,
+    "light_logo": "brand/python-epo-ops-client-mark.svg",
+    "dark_logo": "brand/python-epo-ops-client-mark-dark.svg",
     "source_repository": "https://github.com/ip-tools/python-epo-ops-client/",
     "source_branch": "main",
     "source_directory": "docs/",
@@ -199,6 +201,10 @@ html_static_path = ["_static"]
 # Custom styling for the documentation theme.
 html_css_files = ["custom.css"]
 
+# Browser tab icon, rendered from
+# docs/_static/brand/python-epo-ops-client-favicon.svg.
+html_favicon = "_static/brand/python-epo-ops-client-favicon.ico"
+
 # Custom sidebar templates, must be a dictionary that maps document names
 # to template names.
 #
@@ -258,8 +264,28 @@ llms_txt_suppress_unknown_node_warnings = [
 ]
 
 # Configure sphinxext-opengraph
+#
+# Static social preview image (1200x630), rendered from
+# docs/_static/social/python-epo-ops-client.svg with
+# docs/_static/brand/python-epo-ops-client.svg. The explicit dimensions and
+# MIME type help Signal, Telegram, and Discourse render a large preview card.
 ogp_site_url = "https://python-epo-ops-client.readthedocs.io/"
+ogp_description_length = 300
+ogp_site_name = "python-epo-ops-client"
+ogp_image = "_static/social/python-epo-ops-client.jpg"
+ogp_image_alt = (
+    "python-epo-ops-client logo with twelve amber dots around a blue document "
+    "tile above the tagline Python client for EPO Open Patent Services"
+)
+ogp_use_first_image = False
+ogp_type = "website"
 ogp_enable_meta_description = True
+ogp_custom_meta_tags = [
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:type" content="image/jpeg" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+]
 
 # Configure sphinx-sitemap
 sitemap_url_scheme = "{link}"
