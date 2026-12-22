@@ -278,7 +278,7 @@ def fake_ops():
 
 
 @pytest.mark.block_network(allowed_hosts=["127.0.0.1"])
-def test_record_then_replay(request, tmp_path, vcr_config, fake_ops):
+def test_record_then_replay(request, tmp_path, vcr_config, fake_ops, caplog):
     recorder = vcr.VCR(**vcr_config)
     request.config.hook.pytest_recording_configure(
         config=request.config, vcr=recorder
@@ -301,6 +301,8 @@ def test_record_then_replay(request, tmp_path, vcr_config, fake_ops):
     assert find_violations(path) == []
     for secret in ("Authorization", "secret-token", "consumer-key", "Secret"):
         assert secret not in recorded
+        # pytest prints the log of a failed test, on CI in public.
+        assert secret not in caplog.text
 
     # The replay asks in the opposite order, so only the range tells them apart.
     with recorder.use_cassette(str(path), record_mode="none") as recording:

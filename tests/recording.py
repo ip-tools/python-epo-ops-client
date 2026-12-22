@@ -7,12 +7,17 @@ credentials and trim each body to what the tests check.
 """
 
 import json
+import logging
 import re
 from xml.dom import minidom
 
 import pytest
 from vcr.persisters.filesystem import FilesystemPersister
 from vcr.serializers import yamlserializer
+
+# vcrpy logs each response before the hooks trim it, credentials included, and
+# pytest prints the log of a failed test.
+logging.getLogger("vcr").setLevel(logging.WARNING)
 
 REDACTED = "REDACTED"
 
