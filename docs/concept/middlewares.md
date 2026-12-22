@@ -94,6 +94,29 @@ client = epo_ops.Client(
 )
 ```
 
+To configure a custom cache path, create a `dogpile.cache.Region` and pass it
+as the `region` argument:
+
+```python
+from pathlib import Path
+
+from dogpile.cache import make_region
+
+import epo_ops
+
+cache_path = Path.home() / "epo-ops-cache.dbm"
+region = make_region().configure(
+    "dogpile.cache.dbm",
+    expiration_time=60 * 60 * 24 * 14,  # two weeks
+    arguments={"filename": str(cache_path)},
+)
+client = epo_ops.Client(
+    key="key",
+    secret="secret",
+    middlewares=[epo_ops.middlewares.Dogpile(region=region)],
+)
+```
+
 `Dogpile` requires `dogpile.cache`, which is listed in the package
 dependencies.
 

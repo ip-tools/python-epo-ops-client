@@ -2,7 +2,8 @@
 
 ## In progress
 
-- Documented forward citation searches and multi-page PDF downloads. See
+- Documented forward citation searches, multi-page PDF downloads, and custom
+  throttle and Dogpile cache paths. See
   [#149](https://github.com/ip-tools/python-epo-ops-client/discussions/149) and
   [#110](https://github.com/ip-tools/python-epo-ops-client/discussions/110).
 
