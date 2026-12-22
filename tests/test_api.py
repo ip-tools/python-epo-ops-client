@@ -1,6 +1,8 @@
+import os
 from datetime import datetime
 
 import responses
+from platformdirs import user_state_dir
 from pytest import raises
 
 from epo_ops.api import Client
@@ -30,6 +32,10 @@ def test_instantiate_simple_client():
     client = Client("key", "secret")
     assert len(client.middlewares) == 1
     assert client.middlewares[0].history.db_path == sqlite.DEFAULT_DB_PATH
+    assert sqlite.DEFAULT_DB_PATH == os.path.join(
+        user_state_dir("python-epo-ops-client", appauthor=False),
+        "throttle_history.db",
+    )
     assert client.raise_for_status is True
 
 

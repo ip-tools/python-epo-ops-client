@@ -27,14 +27,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ["ubuntu-24.04"]
+        os: ["ubuntu-24.04", "windows-latest"]
         python-version:
           - "3.8"
           - "3.15"
+        exclude:
+          - os: "windows-latest"
+            python-version: "3.8"
         # Live OPS tests are temporarily disabled because OPS throttling blocks
         # make them unreliable on CI. Set `live: true` to enable them again.
         include:
-          - python-version: "3.15"
+          - os: "ubuntu-24.04"
+            python-version: "3.15"
             live: false
 
     env:
@@ -58,15 +62,25 @@ jobs:
         cache-dependency-path: 'pyproject.toml'
 
     - name: Setup project
+      shell: bash
       run: |
-        make install-develop
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          python -m pip install --use-pep517 --prefer-binary --editable='.[develop,docs,test]'
+        else
+          make install-develop
+        fi
 
     - name: Run tests
       env:
         OPS_KEY: ${{ matrix.live && secrets.OPS_API_CONSUMER_KEY || '' }}
         OPS_SECRET: ${{ matrix.live && secrets.OPS_API_CONSUMER_SECRET || '' }}
+      shell: bash
       run: |
-        make test-ci
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          pytest
+        else
+          make test-ci
+        fi
 
     # https://github.com/codecov/codecov-action
     - name: Upload coverage results to Codecov
