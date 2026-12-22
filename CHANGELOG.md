@@ -14,6 +14,11 @@ and this project adheres to
   backed by concise docstrings for the public API.
 - Added the `sphinx-llm` Sphinx addon to publish Markdown versions of pages
   and `llms.txt` and `llms-full.txt` indexes for LLM consumption.
+- Documented forward citation searches, multi-page PDF downloads, and custom
+  throttle and Dogpile cache paths. See
+  [#149](https://github.com/ip-tools/python-epo-ops-client/discussions/149),
+  [#110](https://github.com/ip-tools/python-epo-ops-client/discussions/110),
+  and [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57).
 
 ### Changed
 

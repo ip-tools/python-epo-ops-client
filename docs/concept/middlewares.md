@@ -59,6 +59,24 @@ from epo_ops.middlewares.throttle.storages import SQLite
 throttler = Throttler(history_storage=SQLite("/path/to/throttle.db"))
 ```
 
+To configure a custom path for the throttle database when constructing the
+client, supply that throttler:
+
+```python
+from pathlib import Path
+
+import epo_ops
+from epo_ops.middlewares import Throttler
+from epo_ops.middlewares.throttle.storages import SQLite
+
+db_path = Path.home() / "throttle_history.db"
+client = epo_ops.Client(
+    key="key",
+    secret="secret",
+    middlewares=[Throttler(history_storage=SQLite(str(db_path)))],
+)
+```
+
 A custom storage implements `Storage.delay_for(service)` to return the number
 of seconds to wait before a request, and `Storage.update(headers)` to record
 throttling headers from a response.
@@ -108,6 +126,36 @@ client = epo_ops.Client(
     key="key",
     secret="secret",
     middlewares=middlewares,
+)
+```
+
+To configure a custom cache path, create a `dogpile.cache.Region` and pass it
+as the `region` argument:
+
+```python
+from pathlib import Path
+
+from dogpile.cache import make_region
+
+import epo_ops
+from epo_ops.middlewares.cache.dogpile.locking import PortalockerFileLock
+
+cache_path = Path.home() / "epo-ops-cache.dbm"
+region = make_region().configure(
+    "dogpile.cache.dbm",
+    expiration_time=60 * 60 * 24 * 14,  # two weeks
+    arguments={
+        "filename": str(cache_path),
+        "lock_factory": PortalockerFileLock,
+    },
+)
+client = epo_ops.Client(
+    key="key",
+    secret="secret",
+    middlewares=[
+        epo_ops.middlewares.Dogpile(region=region),
+        epo_ops.middlewares.Throttler(),
+    ],
 )
 ```
 
