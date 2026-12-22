@@ -84,6 +84,10 @@ index (`ct`) with `published_data_search`:
 forward_citations = client.published_data_search("ct=EP1000000")
 ```
 
+By default, `published_data_search` returns `range_begin=1` through
+`range_end=25`, so this call returns at most 25 citing documents. See
+[Published data search](#published-data-search) for range parameters.
+
 Use the `ex` or `op` CQL indexes for citations made during examination or
 opposition. See the [OPS reference guide][ops-guide] for the CQL index
 catalogue.

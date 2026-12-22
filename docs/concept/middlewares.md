@@ -117,7 +117,10 @@ region = make_region().configure(
 client = epo_ops.Client(
     key="key",
     secret="secret",
-    middlewares=[epo_ops.middlewares.Dogpile(region=region)],
+    middlewares=[
+        epo_ops.middlewares.Dogpile(region=region),
+        epo_ops.middlewares.Throttler(),
+    ],
 )
 ```
 
