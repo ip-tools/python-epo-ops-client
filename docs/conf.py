@@ -22,6 +22,7 @@ author = "The python-epo-ops-client developers"
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
 
 extensions = [
+    "autodoc2",
     "myst_parser",
     "sphinx_copybutton",
     "sphinx_design",
@@ -95,6 +96,14 @@ linkcheck_retries = 3
 
 
 # -- Extension configuration -------------------------------------------------
+
+# Configure sphinx-autodoc2
+autodoc2_packages = [
+    "../epo_ops",
+]
+autodoc2_output_dir = "apidocs"
+autodoc2_render_plugin = "myst"
+autodoc2_hidden_objects = ["dunder", "private", "inherited"]
 
 # Configure sphinx-copybutton
 copybutton_remove_prompts = True

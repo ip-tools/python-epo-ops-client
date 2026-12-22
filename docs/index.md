@@ -82,7 +82,8 @@ See complete code examples for every OPS service method and response handling.
 - {ref}`Middlewares <middlewares>` explains throttling, Dogpile caching, and
   custom middleware.
 - The {ref}`Python API <python-api>` reference lists OPS service methods and
-  identifier models.
+  identifier models, and the [generated API reference](apidocs/index.rst)
+  documents every module, class, and method.
 - {ref}`Tutorials <tutorials>` include examples for published data, family,
   legal, number, register, image, and search requests.
 - {ref}`Contributing <contributing>` covers development setup, checks, release
@@ -106,6 +107,7 @@ ecosystem, turtles all the way down. Kudos.
 start/index
 concept/index
 tutorials/index
+apidocs/index
 ```
 
 ```{toctree}

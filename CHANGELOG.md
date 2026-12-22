@@ -2,6 +2,8 @@
 
 ## In progress
 
+- Added auto-generated API reference documentation using `sphinx-autodoc2`.
+
 ## 4.5.0 (2026-12-22)
 
 - Added `ThrottlingControlQuotaExceeded`, raised when OPS rejects a request
