@@ -23,10 +23,6 @@ import epo_ops
 client = epo_ops.Client(key="abc", secret="xyz")
 ```
 
-On Windows, the default SQLite throttle storage cannot use its `/var/tmp` path
-and client construction raises `sqlite3.OperationalError`. Pass a `Throttler`
-with a writable SQLite path; see {ref}`Throttler <middlewares>` for an example.
-
 ## Retrieve bibliographic data
 
 Use a `Docdb` or `Epodoc` identifier to request a publication:
