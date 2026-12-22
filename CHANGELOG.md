@@ -7,7 +7,7 @@
 - Fixed the Throttler: the SQLite storage keeps a black-status record until
   its `Retry-After` interval ends, instead of pruning it after one minute, so
   later requests and processes wait out OPS blocks longer than one minute.
-  Thanks, @dbolser.
+  Before a wait longer than 60 seconds, it logs a warning. Thanks, @dbolser.
 - Fixed the Dogpile cache middleware: cached responses no longer carry the
   `Authorization` header with the OPS access token, and the cache key includes
   the HTTP method. Delete an existing cache file to drop tokens stored by

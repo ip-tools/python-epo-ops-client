@@ -30,6 +30,11 @@ delaying requests based on historical service status in a storage backend. If
 OPS reports a service as black with a `Retry-After` header, the throttler waits
 for that retry interval, also in later processes that share the storage.
 
+The wait blocks the calling thread for the rest of the retry interval, which
+can take hours. The client's `timeout` does not limit it. Before a wait longer
+than 60 seconds, the throttler logs a warning with the service and the wait
+time. Configure Python logging for the `epo_ops` logger to see it.
+
 The default storage is `SQLite`, which keeps a one-minute rolling window of
 throttle history in `/var/tmp/python-epo-ops-client/throttle_history.db`.
 Records with a black status are kept until their retry interval ends. You
