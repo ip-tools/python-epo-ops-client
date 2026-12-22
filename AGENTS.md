@@ -49,7 +49,7 @@ tests/                            Pytest suite and shared fixtures
 tests/helpers/                    Test helper functions and factories
 .agents/skills/                   Vendored agent skills
 docs/                             Sphinx documentation: handbook pages and contributor guides
-.github/workflows/                CI test and PyPI release workflows
+.github/workflows/                CI test, live canary, docs, and PyPI release workflows
 CHANGELOG.md                      Release notes
 ```
 
@@ -77,6 +77,9 @@ CHANGELOG.md                      Release notes
 - The CI matrix in `.github/workflows/main.yml` runs the full suite on Python
   3.8 and 3.15 on Linux, and Python 3.15 on Windows. Every lane replays recorded
   OPS responses and gets no OPS credentials. No CI lane tests Python 3.6.
+- `.github/workflows/live-canary.yml` runs the `live_canary` tests against live
+  OPS every week. `docs/contribute/live-canary.md` explains how to handle a
+  failure.
 
 ### Guidelines
 

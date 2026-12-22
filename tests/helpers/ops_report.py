@@ -1,11 +1,19 @@
 """
-Show OPS fair-use headers when a test fails on an HTTP error.
+Explain test failures that OPS caused.
 
 OPS explains a rejection only in response headers, which a bare
 HTTPError message leaves out. This adds them to the failure report.
+
+A throttle block says nothing about the code under test. When it caused
+every failure, the exit status tells the live canary workflow so.
 """
 
 import pytest
+
+from epo_ops.exceptions import ThrottlingControlQuotaExceeded
+
+# EX_TEMPFAIL in sysexits.h. Pytest itself uses 0 to 5.
+EXIT_OPS_BLOCKED = 75
 
 FAIR_USE_HEADERS = (
     "X-Rejection-Reason",
@@ -22,9 +30,23 @@ def pytest_runtest_makereport(call):
     report = outcome.get_result()
     if call.excinfo is None:
         return
+    report.ops_blocked = isinstance(
+        call.excinfo.value, ThrottlingControlQuotaExceeded
+    )
     section = ops_response_section(call.excinfo.value)
     if section:
         report.sections.append(("OPS response", section))
+
+
+def pytest_sessionfinish(session, exitstatus):
+    if exitstatus != pytest.ExitCode.TESTS_FAILED:
+        return
+    stats = session.config.pluginmanager.get_plugin("terminalreporter").stats
+    failures = stats.get("failed", []) + stats.get("error", [])
+    if failures and all(
+        getattr(report, "ops_blocked", False) for report in failures
+    ):
+        session.exitstatus = EXIT_OPS_BLOCKED
 
 
 def ops_response_section(exception):

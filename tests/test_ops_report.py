@@ -1,3 +1,7 @@
+import pytest
+
+from .helpers.ops_report import EXIT_OPS_BLOCKED
+
 FAILING_TEST = """
 import requests
 from requests.structures import CaseInsensitiveDict
@@ -40,3 +44,35 @@ def test_failure_report_shows_ops_headers(pytester):
         ]
     )
     assert result.stdout.str().count("OPS response") == 1
+
+
+BLOCKED_TEST = """
+from epo_ops.exceptions import ThrottlingControlQuotaExceeded
+
+
+def test_blocked():
+    raise ThrottlingControlQuotaExceeded("blocked")
+"""
+
+
+@pytest.mark.parametrize(
+    "other_test, status",
+    [
+        ("def test_passes(): pass", EXIT_OPS_BLOCKED),
+        ("def test_fails(): assert False", pytest.ExitCode.TESTS_FAILED),
+        (
+            "def test_quota():\n"
+            "    from epo_ops.exceptions import RegisteredQuotaPerWeekExceeded\n"
+            "    raise RegisteredQuotaPerWeekExceeded",
+            pytest.ExitCode.TESTS_FAILED,
+        ),
+    ],
+)
+def test_exit_status_tells_a_block_from_a_failure(pytester, other_test, status):
+    pytester.makeconftest(
+        "from tests.helpers.ops_report import "
+        "pytest_runtest_makereport, pytest_sessionfinish"
+    )
+    pytester.makepyfile(BLOCKED_TEST + "\n\n" + other_test)
+
+    assert pytester.runpytest("-p", "no:cacheprovider").ret == status

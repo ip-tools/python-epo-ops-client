@@ -145,6 +145,8 @@ another selection live, pass the flag yourself:
 pytest --disable-recording tests/test_api.py::test_family
 ```
 
+CI runs the same tests once a week. See {ref}`Live canary <live-canary>`.
+
 #### What a recording file keeps
 
 The rules in `tests/helpers/recording.py` run before anything is written to

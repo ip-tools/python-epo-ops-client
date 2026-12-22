@@ -1,7 +1,7 @@
 import pytest
 
 from .helpers import mkcache, mksqlite, mkthrottler
-from .helpers.ops_report import pytest_runtest_makereport  # noqa: F401
+from .helpers.ops_report import pytest_runtest_makereport, pytest_sessionfinish  # noqa: F401
 from .helpers.recording import (  # noqa: F401
     is_live_run,
     pytest_recording_configure,

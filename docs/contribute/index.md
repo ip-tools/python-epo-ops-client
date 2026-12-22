@@ -104,6 +104,7 @@ request, check that it meets these guidelines:
 :maxdepth: 1
 :hidden:
 sandbox
+live-canary
 release
 ```
 
