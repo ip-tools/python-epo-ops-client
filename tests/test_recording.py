@@ -161,6 +161,17 @@ def test_trim_keeps_error_body():
     assert trim_response(SERVICES_URL + "family", response) == response
 
 
+def test_trim_rejects_failed_login():
+    response = make_response(TOKEN_BODY, status=403)
+
+    with pytest.raises(ValueError, match="failed login.* HTTP 403") as error:
+        trim_response(AUTH_URL, response)
+
+    # The message ends up in the test output, which may be public.
+    assert "consumer-key" not in str(error.value)
+    assert "jane@example.org" not in str(error.value)
+
+
 def test_trim_updates_content_length():
     response = make_response(
         SEARCH_BODY, content_length="999", X_API="ops-v3.2"
@@ -282,6 +293,12 @@ def test_guard_rejects_untrimmed_body(recording_file, uri, body):
     path = recording_file(uri, make_response(body))
 
     assert find_violations(path) == ["untrimmed body: " + uri]
+
+
+def test_guard_rejects_failed_login(recording_file):
+    path = recording_file(AUTH_URL, make_response(TOKEN_BODY, status=403))
+
+    assert find_violations(path) == ["failed login: " + AUTH_URL]
 
 
 def test_guard_rejects_untrimmed_headers(recording_file):

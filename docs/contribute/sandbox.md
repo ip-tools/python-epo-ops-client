@@ -131,7 +131,8 @@ The rules in `tests/recording.py` run before anything is written to disk:
 - **XML bodies:** only the elements and attributes that the tests check remain,
   because the [OPS terms do not allow publishing OPS data][trimming decision].
 - **Images:** a tiny placeholder replaces the image.
-- **OPS error bodies:** these stay whole.
+- **OPS error bodies:** these stay whole. A failed login is never recorded,
+  because its body may hold your consumer key and email address.
 
 The test itself still sees the full response while it records. If it passes then
 but fails on replay, it probably checks something the rules removed.
@@ -148,6 +149,10 @@ but a failed assertion can still print untrimmed OPS data.
 - **`Only XML bodies can be trimmed`:** the test asks for another format, such as
   `Client(accept_type="json")`. The recording rules trim only XML. Stub the
   response with `responses` instead.
+- **`Will not record a failed login`:** OPS rejected your credentials or blocked
+  your account. Check `OPS_KEY` and `OPS_SECRET`, then record the test again.
+- **`failed login`:** the file holds a rejected login. Delete the file, then
+  record the test again.
 - **`untrimmed body` or `untrimmed headers`:** the file was edited by hand, or a
   keep list changed after the recording. Record the test again.
 - **`black throttle status`:** OPS was blocking requests during the recording.

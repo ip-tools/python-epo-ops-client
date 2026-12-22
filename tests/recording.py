@@ -115,8 +115,15 @@ def trim_response(uri, response):
     OPS terms forbid publishing OPS data as such. The reasoning is at
     https://github.com/ip-tools/python-epo-ops-client/issues/204.
     OPS error bodies stay whole: the client parses them, and they hold no
-    patent data.
+    patent data. A failed login is the exception. Its body may hold the
+    consumer key and the developer's email address, so it is never recorded.
     """
+    if _is_failed_login(uri, response):
+        raise ValueError(
+            "Will not record a failed login, HTTP {0}: {1}".format(
+                response["status"]["code"], uri
+            )
+        )
     headers = {
         name: values
         for name, values in response["headers"].items()
@@ -142,6 +149,9 @@ def find_violations(path):
     for request, response in zip(requests, responses):
         if "authorization" in {name.lower() for name in request.headers}:
             violations.append("Authorization header: " + request.uri)
+        if _is_failed_login(request.uri, response):
+            violations.append("failed login: " + request.uri)
+            continue
         trimmed = trim_response(request.uri, response)
         for part in ("headers", "body"):
             if trimmed[part] != response[part]:
@@ -155,8 +165,16 @@ def find_violations(path):
     return violations
 
 
+def _is_login(uri):
+    return uri.endswith("/auth/accesstoken")
+
+
+def _is_failed_login(uri, response):
+    return _is_login(uri) and response["status"]["code"] >= 400
+
+
 def _trim_body(uri, body, content_type):
-    if uri.endswith("/auth/accesstoken"):
+    if _is_login(uri):
         return _trim_token(body)
     if "/rest-services/published-data/images" in uri:
         if not content_type.endswith("/tiff"):
