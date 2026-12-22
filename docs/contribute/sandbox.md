@@ -137,7 +137,7 @@ but fails on replay, it probably checks something the rules removed.
 #### When recording fails
 
 Read the output of a failed recording run before you paste it into an issue or
-pull request. The log of VCR.py is silenced because it shows your credentials,
+pull request. The `vcrpy` log is silenced because it shows your credentials,
 but a failed assertion can still print untrimmed OPS data.
 
 - **`No keep list for <URL>`:** the test calls a service without a rule. Add the
