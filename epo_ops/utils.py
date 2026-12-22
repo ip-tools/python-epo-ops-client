@@ -15,7 +15,11 @@ log = logging.getLogger(__name__)
 
 
 def makedirs(path, mode=0o777):
-    """Create a directory and its parents, ignoring existing paths."""
+    """Create a directory and its parents, ignoring existing paths.
+
+    Any ``OSError`` is suppressed, including permission errors and invalid
+    parent paths, so returning does not guarantee the directory exists.
+    """
     try:
         os.makedirs(path, mode)
     except OSError:

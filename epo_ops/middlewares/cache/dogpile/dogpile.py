@@ -26,7 +26,11 @@ DEFAULT_TIMEOUT = 60 * 60 * 24 * 7 * 2  # 2 weeks in seconds
 
 
 class Dogpile(Middleware):
-    """Cache successful OPS responses using dogpile.cache."""
+    """Cache OPS responses using dogpile.cache.
+
+    By default, caches 200, 404, 405, and 413 responses; configure
+    ``http_status_codes`` to change the status codes.
+    """
 
     def __init__(
         self, region=None, kwargs_handlers=None, http_status_codes=None
