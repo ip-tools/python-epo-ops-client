@@ -12,7 +12,3 @@ coverage:
       default:
         target: auto     # the required coverage value
         threshold: 25%   # the leniency in hitting the target
-
-    patch:
-      default:
-        informational: true
