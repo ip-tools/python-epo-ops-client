@@ -2,6 +2,8 @@
 
 ## In progress
 
+## 4.5.0 (2026-12-22)
+
 - Added `ThrottlingControlQuotaExceeded`, raised when OPS rejects a request
   with `X-Rejection-Reason: ThrottlingControlQuota`. It subclasses
   `requests.HTTPError`, so existing `except HTTPError` code keeps working. See
