@@ -30,8 +30,7 @@ class Dogpile(Middleware):
     ):
         if not region:
             dbm_path = os.path.dirname(DEFAULT_DBM_PATH)
-            if not os.path.exists(dbm_path):
-                os.makedirs(dbm_path)
+            os.makedirs(dbm_path, exist_ok=True)
 
             region = make_region().configure(
                 "dogpile.cache.dbm",
