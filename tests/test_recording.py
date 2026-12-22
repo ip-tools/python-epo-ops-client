@@ -172,6 +172,27 @@ def test_trim_updates_content_length():
     }
 
 
+@pytest.mark.parametrize("status", [200, 403])
+def test_trim_drops_headers_that_nothing_reads(status):
+    kept = {
+        "x-api": "ops-v3.2",
+        "x-throttling-control": "idle (search=green:30)",
+        "x-rejection-reason": "RegisteredQuotaPerWeek",
+        "retry-after": "1000",
+    }
+    private = {
+        "set-cookie": "__cf_bm=secret",
+        "x-epo-client-ip": "192.0.2.1",
+        "x-epo-forwarded": "[192.0.2.1]",
+        "x-registeredquotaperweek-used": "123",
+    }
+    response = make_response(b"", status=status, **kept, **private)
+
+    trimmed = trim_response(SERVICES_URL + "family", response)
+
+    assert trimmed["headers"] == {k: [v] for k, v in kept.items()}
+
+
 def test_trim_rejects_what_it_has_no_rule_for():
     with pytest.raises(ValueError, match="No keep list"):
         trim("classification/cpc/A01B", b"<data/>")
@@ -236,6 +257,15 @@ def test_guard_rejects_untrimmed_body(recording_file, uri, body):
     assert find_violations(path) == ["untrimmed body: " + uri]
 
 
+def test_guard_rejects_untrimmed_headers(recording_file):
+    uri = SERVICES_URL + "family"
+    response = make_response(b"", x_epo_client_ip="192.0.2.1")
+
+    assert find_violations(recording_file(uri, response)) == [
+        "untrimmed headers: " + uri
+    ]
+
+
 def test_guard_rejects_black_throttle_status(recording_file):
     uri = SERVICES_URL + "published-data/search"
     response = make_response(
@@ -259,6 +289,7 @@ class FakeOPS(BaseHTTPRequestHandler):
             body = body.replace(b'"6"', b'"%s"' % end.encode())
         self.send_response(200)
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-EPO-Client-IP", "192.0.2.1")
         self.end_headers()
         self.wfile.write(body)
 
@@ -299,6 +330,7 @@ def test_record_then_replay(request, tmp_path, vcr_config, fake_ops, caplog):
 
     recorded = path.read_text()
     assert find_violations(path) == []
+    assert "192.0.2.1" not in recorded
     for secret in ("Authorization", "secret-token", "consumer-key", "Secret"):
         assert secret not in recorded
         # pytest prints the log of a failed test, on CI in public.

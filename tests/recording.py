@@ -3,7 +3,7 @@ Rules that every recording file passes through.
 
 ``pytest-recording`` stores OPS responses under ``cassettes/`` next to the test
 module. The hooks here run before anything reaches the disk. They remove the
-credentials and trim each body to what the tests check.
+credentials and trim each response to what the client and the tests read.
 """
 
 import json
@@ -20,6 +20,17 @@ from vcr.serializers import yamlserializer
 logging.getLogger("vcr").setLevel(logging.WARNING)
 
 REDACTED = "REDACTED"
+
+# The response headers that the client or the tests read. OPS also sends the
+# IP address of the caller, cookies, and the quota used by the account.
+KEEP_HEADERS = {
+    "content-length",
+    "content-type",
+    "retry-after",
+    "x-api",
+    "x-rejection-reason",
+    "x-throttling-control",
+}
 
 # The smallest TIFF: a header plus an image directory without entries.
 TIFF_PLACEHOLDER = b"II*\x00\x08\x00\x00\x00" + b"\x00" * 6
@@ -102,24 +113,26 @@ class RecordingHooks:
 
 def trim_response(uri, response):
     """
-    Return the response with its body cut down to what the tests check.
+    Return the response cut down to what the client and the tests read.
 
     OPS terms forbid publishing OPS data as such. The reasoning is at
     https://github.com/ip-tools/python-epo-ops-client/issues/204.
     OPS error bodies stay whole: the client parses them, and they hold no
     patent data.
     """
+    headers = {
+        name: values
+        for name, values in response["headers"].items()
+        if name.lower() in KEEP_HEADERS
+    }
     body = response["body"]["string"]
     if response["status"]["code"] >= 400 or not body:
-        return response
+        return dict(response, headers=headers)
 
     trimmed = _trim_body(uri, body, _header(response, "Content-Type"))
-    headers = {
-        name: [str(len(trimmed))]
-        if name.lower() == "content-length"
-        else values
-        for name, values in response["headers"].items()
-    }
+    for name in headers:
+        if name.lower() == "content-length":
+            headers[name] = [str(len(trimmed))]
     return dict(response, headers=headers, body={"string": trimmed})
 
 
@@ -132,8 +145,12 @@ def find_violations(path):
     for request, response in zip(requests, responses):
         if "authorization" in {name.lower() for name in request.headers}:
             violations.append("Authorization header: " + request.uri)
-        if trim_response(request.uri, response) != response:
-            violations.append("untrimmed body: " + request.uri)
+        trimmed = trim_response(request.uri, response)
+        for part in ("headers", "body"):
+            if trimmed[part] != response[part]:
+                violations.append(
+                    "untrimmed {0}: {1}".format(part, request.uri)
+                )
         # The throttler obeys recorded headers. After a black status, a
         # replayed test would sleep for the recorded Retry-After.
         if "black" in _header(response, "X-Throttling-Control"):
