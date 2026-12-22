@@ -3,13 +3,21 @@
  * Furo provides the base theme; keep project-specific tweaks here.
  */
 
-/* Match dark code blocks to the navy palette. */
-body[data-theme="dark"] .highlight {
-  background: var(--color-background-secondary);
+/* Match dark code blocks and chrome to the navy palette. */
+html body[data-theme="dark"] {
+  --color-code-background: var(--color-background-secondary);
+}
+
+html body[data-theme="dark"] .highlight {
+  background: var(--color-code-background);
 }
 
 @media (prefers-color-scheme: dark) {
-  body:not([data-theme="light"]) .highlight {
-    background: var(--color-background-secondary);
+  html body:not([data-theme="light"]) {
+    --color-code-background: var(--color-background-secondary);
+  }
+
+  html body:not([data-theme="light"]) .highlight {
+    background: var(--color-code-background);
   }
 }
