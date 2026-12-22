@@ -272,7 +272,7 @@ llms_txt_suppress_unknown_node_warnings = [
 ogp_site_url = "https://python-epo-ops-client.readthedocs.io/"
 ogp_description_length = 300
 ogp_site_name = "python-epo-ops-client"
-ogp_image = "_static/social/python-epo-ops-client.webp"
+ogp_image = "_static/social/python-epo-ops-client.jpg"
 ogp_image_alt = (
     "python-epo-ops-client logo with twelve amber dots around a blue document "
     "tile above the tagline Python client for EPO Open Patent Services"
@@ -283,7 +283,7 @@ ogp_enable_meta_description = True
 ogp_custom_meta_tags = [
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:type" content="image/webp" />',
+    '<meta property="og:image:type" content="image/jpeg" />',
     '<meta name="twitter:card" content="summary_large_image" />',
 ]
 
