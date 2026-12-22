@@ -34,8 +34,17 @@ longer than one minute is not honored in full by later requests.
 The default storage is `SQLite`, which keeps a one-minute rolling window of
 throttle history in `throttle_history.db` under the platform-specific user state
 directory returned by
-`platformdirs.user_state_dir("python-epo-ops-client", appauthor=False)`. You can
-pass a custom `Storage` implementation to `Throttler`:
+`platformdirs.user_state_dir("python-epo-ops-client", appauthor=False)`.
+
+You can find that path here on different systems:
+
+| System | Path |
+|:-------|:-----|
+| Linux | `~/.local/state/python-epo-ops-client` |
+| macOS | `~/Library/Application Support/python-epo-ops-client` |
+| Windows | `%LOCALAPPDATA%\python-epo-ops-client` |
+
+You can pass a custom `Storage` implementation to `Throttler`:
 
 ```python
 from epo_ops.middlewares import Throttler
@@ -54,7 +63,17 @@ throttling headers from a response.
 [dogpile.cache][]. By default it creates a DBM backend region in `cache.dbm`
 under the platform-specific user cache directory returned by
 `platformdirs.user_cache_dir("python-epo-ops-client", appauthor=False)`, with a
-timeout of two weeks. It takes three optional arguments:
+timeout of two weeks.
+
+You can find that path here on different systems:
+
+| System | Path |
+|:-------|:-----|
+| Linux | `~/.cache/python-epo-ops-client` |
+| macOS | `~/Library/Caches/python-epo-ops-client` |
+| Windows | `%LOCALAPPDATA%\python-epo-ops-client\Cache` |
+
+It takes three optional arguments:
 
 - `region`: A configured dogpile.cache `Region`.
 - `kwargs_handlers`: Handlers that extract request elements for the cache key.
