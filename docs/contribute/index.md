@@ -64,7 +64,8 @@ suite. Use `make test-ci` or plain `pytest` to always run the full suite.
 The documentation uses MyST Markdown and Sphinx. Build it locally with
 `make docs-html`, check external links with `make docs-linkcheck`,
 and serve a live preview with `make docs-autobuild`. Add user-visible changes
-to the in-progress section of `CHANGELOG.md`.
+to the `[Unreleased]` section of `CHANGELOG.md` under the matching Keep a
+Changelog category.
 
 Documentation pages live under `docs/`:
 

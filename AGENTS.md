@@ -102,10 +102,11 @@ CHANGELOG.md                      Release notes
   `middleware`, `throttle`, `cache`, `docs`, or `project`. Release commits are
   the exception to conventional commits: they use `Release vX.Y.Z`. Keep the PR
   number that GitHub appends to a squash commit's subject.
-- **Changelog.** Add entries under `## In progress` in `CHANGELOG.md`. Use
-  concise past-tense bullets without an area prefix or sorting. Link related
-  GitHub issues, and credit external contributors with a `Thanks, @handle.`
-  note.
+- **Changelog.** Add entries under `## [Unreleased]` in `CHANGELOG.md`, in the
+  matching Keep a Changelog category (`Added`, `Changed`, `Deprecated`,
+  `Removed`, `Fixed`, or `Security`). Use concise past-tense bullets without an
+  area prefix or sorting. Link related GitHub issues, and credit external
+  contributors with a `Thanks, @handle.` note.
 
 ### Tests
 
