@@ -2,6 +2,8 @@
 
 ## In progress
 
+- Added auto-generated API reference documentation using `sphinx-autodoc2`,
+  backed by concise docstrings for the public API.
 - Added the `sphinx-llm` Sphinx addon to publish Markdown versions of pages
   and `llms.txt` and `llms-full.txt` indexes for LLM consumption.
 
