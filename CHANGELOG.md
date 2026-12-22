@@ -21,8 +21,9 @@
   and `llms.txt` and `llms-full.txt` indexes for LLM consumption.
 - Documented forward citation searches, multi-page PDF downloads, and custom
   throttle and Dogpile cache paths. See
-  [#149](https://github.com/ip-tools/python-epo-ops-client/discussions/149) and
-  [#110](https://github.com/ip-tools/python-epo-ops-client/discussions/110).
+  [#149](https://github.com/ip-tools/python-epo-ops-client/discussions/149),
+  [#110](https://github.com/ip-tools/python-epo-ops-client/discussions/110),
+  and [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57).
 
 ## 4.5.0 (2026-12-22)
 
