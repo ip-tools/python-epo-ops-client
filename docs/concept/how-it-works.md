@@ -39,15 +39,26 @@ The retry does not preserve original request options: a `family` request,
 which normally uses GET, is retried as POST, and an image retry drops the
 `Accept` header override used for the image format.
 
-## Quota and HTTP errors
+## Quota, throttling, and HTTP errors
 
-OPS reports individual per-hour and registered per-week quota limits with a
-rejection reason header. The client converts those responses into
-`IndividualQuotaPerHourExceeded` and `RegisteredQuotaPerWeekExceeded`, both
-subclasses of `requests.HTTPError` defined in `epo_ops.exceptions`.
+OPS rejects requests with a rejection reason header when a quota limit is
+reached or when OPS is overloaded. The client converts those responses into
+three exceptions, all subclasses of `requests.HTTPError` defined in
+`epo_ops.exceptions`: `IndividualQuotaPerHourExceeded`,
+`RegisteredQuotaPerWeekExceeded`, and `ThrottlingControlQuotaExceeded`.
 
-Quota exceptions are raised even when `raise_for_status` is false, because the
-quota check runs before that flag is consulted.
+The first two report the individual per-hour and registered per-week quota
+limits. OPS uses the reason `ThrottlingControlQuota` when it is overloaded. Its
+`X-Throttling-Control` header then marks the affected services black, which
+means suspended for this client. Unlike the two quota limits, this rejection
+is temporary: back off and retry. The `Throttler` middleware records the
+`X-Throttling-Control` header before the exception is raised. A later request
+to a black service waits only if OPS also sent a `Retry-After` header. A
+request to any other service still waits its usual per-minute delay. See
+[Throttler](middlewares.md#throttler) for details.
+
+Quota and throttling exceptions are raised even when `raise_for_status` is
+false, because the rejection check runs before that flag is consulted.
 
 All other non-success responses raise `requests.HTTPError` when
 `raise_for_status` is true. Pass `raise_for_status=False` to inspect the
