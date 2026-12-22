@@ -36,6 +36,11 @@ and this project adheres to
   [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57) and
   [#226](https://github.com/ip-tools/python-epo-ops-client/issues/226).
 
+### Fixed
+
+- Fixed the retry after an expired access token. It dropped the search range
+  and the image format, and sent `family` requests as POST instead of GET.
+
 ## [4.5.0] - 2026-12-22
 
 ### Added

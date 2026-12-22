@@ -35,9 +35,8 @@ The client requests a token from the OPS authentication endpoint with the
 request. Each such response triggers another renewal and retry, so there is no
 fixed retry limit.
 
-The retry does not preserve original request options: a `family` request,
-which normally uses GET, is retried as POST, and an image retry drops the
-`Accept` header override used for the image format.
+The retry repeats the original request with the new token. It keeps the HTTP
+method, the search range, and the image format.
 
 ## Quota, throttling, and HTTP errors
 
@@ -63,7 +62,7 @@ false, because the rejection check runs before that flag is consulted.
 All other non-success responses raise `requests.HTTPError` when
 `raise_for_status` is true. Pass `raise_for_status=False` to inspect the
 response status yourself. For an HTTP 400 response with a non-XML body,
-`_check_for_expired_token` raises `xml.etree.ElementTree.ParseError` before
+`_is_token_expired` raises `xml.etree.ElementTree.ParseError` before
 `raise_for_status` is consulted, including when the flag is false.
 
 ## Middleware ordering
