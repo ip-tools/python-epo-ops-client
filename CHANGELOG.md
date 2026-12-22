@@ -2,9 +2,9 @@
 
 ## In progress
 
-- **Breaking changes:** used `platformdirs` for the default `SQLite` throttle
-  storage and `Dogpile` cache paths, and a `portalocker`-based file lock for
-  the `Dogpile` DBM backend, so the default client works on Windows.
+- **Possible breaking changes:** used `platformdirs` for the default `SQLite`
+  throttle storage and `Dogpile` cache paths, and a `portalocker`-based file
+  lock for the `Dogpile` DBM backend, so the default client works on Windows.
 
   Existing files under `/var/tmp/python-epo-ops-client/` are no longer read by
   default; pass `db_path=` to `SQLite` for
