@@ -38,11 +38,15 @@ def mkthrottler(request):
 def mkcache(request):
     from epo_ops.middlewares import Dogpile
     from epo_ops.middlewares.cache.dogpile import dogpile
+    from epo_ops.middlewares.cache.dogpile.locking import PortalockerFileLock
 
     region = make_region().configure(
         "dogpile.cache.dbm",
         expiration_time=dogpile.DEFAULT_TIMEOUT,
-        arguments={"filename": mkfile(request)},
+        arguments={
+            "filename": mkfile(request),
+            "lock_factory": PortalockerFileLock,
+        },
     )
 
     return Dogpile(region)
