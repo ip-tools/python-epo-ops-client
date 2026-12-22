@@ -28,3 +28,7 @@ class IndividualQuotaPerHourExceeded(HTTPError):
 
 class RegisteredQuotaPerWeekExceeded(HTTPError):
     """Quota per week (2.5GB) exceeded."""
+
+
+class ThrottlingControlQuotaExceeded(HTTPError):
+    """OPS throttling control rejected the request; back off and retry."""
