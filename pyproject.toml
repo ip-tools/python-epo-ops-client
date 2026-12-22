@@ -70,6 +70,7 @@ docs = [
   "sphinx-autobuild<2027",
   "sphinx-copybutton<1",
   "sphinx-design<1",
+  "sphinx-llm<2; python_version >= '3.9'",
   "sphinx-reredirects<2",
   "sphinx-sitemap<3",
   "sphinxext-opengraph<1",
