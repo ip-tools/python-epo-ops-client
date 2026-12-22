@@ -187,7 +187,7 @@ html_theme_options = {
 
 # Syntax highlighting styles matching the light and dark palettes.
 pygments_style = "tango"
-pygments_dark_style = "solarized-dark"
+pygments_dark_style = "github-dark"
 
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,

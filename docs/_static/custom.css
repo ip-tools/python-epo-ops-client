@@ -2,3 +2,14 @@
  * Custom documentation styling for python-epo-ops-client.
  * Furo provides the base theme; keep project-specific tweaks here.
  */
+
+/* Match dark code blocks to the navy palette. */
+body[data-theme="dark"] .highlight {
+  background: var(--color-background-secondary);
+}
+
+@media (prefers-color-scheme: dark) {
+  body:not([data-theme="light"]) .highlight {
+    background: var(--color-background-secondary);
+  }
+}
