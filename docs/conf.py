@@ -22,9 +22,11 @@ author = "The python-epo-ops-client developers"
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
 
 extensions = [
+    "autodoc2",
     "myst_parser",
     "sphinx_copybutton",
     "sphinx_design",
+    "sphinx_llm.txt",
     "sphinx_reredirects",
     "sphinx_sitemap",
     "sphinxext.opengraph",
@@ -225,6 +227,17 @@ linkcheck_retries = 3
 
 # -- Extension configuration -------------------------------------------------
 
+# Configure sphinx-autodoc2
+autodoc2_packages = [
+    "../epo_ops",
+]
+autodoc2_output_dir = "apidocs"
+autodoc2_render_plugin = "myst"
+autodoc2_docstring_parser_regexes = [
+    (r".*", "myst"),
+]
+autodoc2_hidden_objects = ["undoc", "dunder", "private", "inherited"]
+
 # Configure sphinx-copybutton
 copybutton_remove_prompts = True
 copybutton_line_continuation_character = "\\"
@@ -232,6 +245,17 @@ copybutton_prompt_text = (
     r">>> |\.\.\. |\$ |sh\$ |PS> |In \[\d*\]: | {2,5}\.\.\.: | {5,8}: "
 )
 copybutton_prompt_is_regexp = True
+
+# Configure sphinx-llm.
+llms_txt_full_build = True
+llms_txt_build_parallel = True
+
+# The Markdown builder preserves these node types as source text. Suppress its
+# warnings because documentation builds treat warnings as errors.
+llms_txt_suppress_unknown_node_warnings = [
+    "meta",
+    "PassthroughTextElement",
+]
 
 # Configure sphinxext-opengraph
 ogp_site_url = "https://python-epo-ops-client.readthedocs.io/"

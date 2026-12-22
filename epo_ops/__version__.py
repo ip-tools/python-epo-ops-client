@@ -1,3 +1,5 @@
+"""Package version lookup."""
+
 try:
     from importlib.metadata import version
 except ImportError:  # pragma: nocover

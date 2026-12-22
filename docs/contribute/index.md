@@ -69,6 +69,8 @@ to the in-progress section of `CHANGELOG.md`.
 Documentation pages live under `docs/`:
 
 - `docs/start/` covers installation, quickstart, and the Python API.
+- `docs/apidocs/` is generated at build time by `sphinx-autodoc2` and should
+  not be edited or committed.
 - `docs/concept/` explains the request lifecycle and middlewares.
 - `docs/contribute/` covers development, sandbox, and release instructions.
 - `docs/changelog.md` and `docs/contributors.md` track project history.

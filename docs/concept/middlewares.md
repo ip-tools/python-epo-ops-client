@@ -32,8 +32,25 @@ SQLite backend, records older than one minute are pruned, so a retry interval
 longer than one minute is not honored in full by later requests.
 
 The default storage is `SQLite`, which keeps a one-minute rolling window of
-throttle history in `/var/tmp/python-epo-ops-client/throttle_history.db`. You
-can pass a custom `Storage` implementation to `Throttler`:
+throttle history in `throttle_history.db` under the platform-specific user state
+directory returned by
+`platformdirs.user_state_dir("python-epo-ops-client", appauthor=False)`.
+
+You can find that path here on different systems:
+
+| System | Path |
+|:-------|:-----|
+| Linux | `~/.local/state/python-epo-ops-client` |
+| macOS | `~/Library/Application Support/python-epo-ops-client` |
+| Windows | `%LOCALAPPDATA%\python-epo-ops-client` |
+
+The paths in the table are defaults. On Linux, setting `XDG_STATE_HOME`
+overrides the default location. To share throttle history across workers or
+rolling versions, configure the same `db_path` on every client. The default
+location must be writable; with a read-only home directory, such as for service
+accounts or containers, pass a writable path to `SQLite(db_path=...)`.
+
+You can pass a custom `Storage` implementation to `Throttler`:
 
 ```python
 from epo_ops.middlewares import Throttler
@@ -49,8 +66,26 @@ throttling headers from a response.
 ## Dogpile cache
 
 `Dogpile` is an optional cache middleware based on
-[dogpile.cache][]. By default it creates a DBM backend region with a timeout of
-two weeks. It takes three optional arguments:
+[dogpile.cache][]. By default it creates a DBM backend region in `cache.dbm`
+under the platform-specific user cache directory returned by
+`platformdirs.user_cache_dir("python-epo-ops-client", appauthor=False)`, with a
+timeout of two weeks. The DBM backend uses a `portalocker`-based file lock so
+the cache works across platforms, including Windows.
+
+You can find that path here on different systems:
+
+| System | Path |
+|:-------|:-----|
+| Linux | `~/.cache/python-epo-ops-client` |
+| macOS | `~/Library/Caches/python-epo-ops-client` |
+| Windows | `%LOCALAPPDATA%\python-epo-ops-client\Cache` |
+
+The paths in the table are defaults. On Linux, setting `XDG_CACHE_HOME`
+overrides the default location. The default location must be writable; with a
+read-only home directory, such as for service accounts or containers, pass a
+`region` configured with a writable location.
+
+It takes three optional arguments:
 
 - `region`: A configured dogpile.cache `Region`.
 - `kwargs_handlers`: Handlers that extract request elements for the cache key.
