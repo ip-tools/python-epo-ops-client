@@ -33,28 +33,12 @@ submit changes in a pull request, see the {ref}`contributing guidelines
 
 ### OPS account setup
 
-Running the software tests requires a working OPS account.
+You need an OPS account only to call live OPS, which means to record a test or to
+run tests live. Other test runs work without one.
 
 1. [Sign up for an OPS user login with EPO][ops registration].
 2. Create an app in the OPS Console, which provides a corresponding pair of
    authentication credentials: the OPS application key and its secret.
-
-### Prerequisites
-
-Before running the software tests, define the `OPS_KEY` and `OPS_SECRET`
-environment variables.
-
-You can define them interactively using `export VARNAME=VALUE`, or store them
-in an `.env` file in the directory you run the tests from. See `example.env`
-for a blueprint.
-
-```shell
-export OPS_KEY=NKdGMmedZBGLRxTrUwCZMQCYp7Ak5a0u
-export OPS_SECRET=v3vARPu7DFPEDB8i
-```
-
-_Note that the OPS credentials shown here have been invalidated for
-demonstration purposes._
 
 ### Basics
 
@@ -62,8 +46,9 @@ demonstration purposes._
 make check
 ```
 
-The software tests need a working internet connection to access the OPS
-service.
+The software tests replay recorded OPS responses. They need no OPS account and
+no internet connection, and they never call OPS, even when you have defined OPS
+credentials.
 
 ### Advanced usage
 
@@ -87,24 +72,43 @@ See {ref}`Release <release>` for the release checklist.
 
 ### Recorded OPS responses
 
-A test can replay OPS responses from a recording file instead of calling OPS.
-The tools are [pytest-recording] and [VCR.py], and `make install-develop`
-installs both. No test in the suite uses a recording file yet:
-[issue #210][replay migration] tracks the move.
+Tests that use the `default_client` fixture replay OPS responses from a
+recording file. The tools are [pytest-recording] and [VCR.py], and
+`make install-develop` installs both.
+
+#### Define OPS credentials
+
+Before you call live OPS, define the `OPS_KEY` and `OPS_SECRET` environment
+variables.
+
+You can define them interactively using `export VARNAME=VALUE`, or store them
+in an `.env` file at the root of the repository. See `example.env` for a
+blueprint.
+
+```shell
+export OPS_KEY=NKdGMmedZBGLRxTrUwCZMQCYp7Ak5a0u
+export OPS_SECRET=v3vARPu7DFPEDB8i
+```
+
+_Note that the OPS credentials shown here have been invalidated for
+demonstration purposes._
 
 #### Record a test
 
-1. Mark the test with `@pytest.mark.vcr`.
+No OPS account? Open the pull request without the recording file. Its test
+fails until a maintainer records the file and pushes it.
 
-2. Define `OPS_KEY` and `OPS_SECRET`, then record that one test. This calls live
-   OPS and counts against your quota.
+1. Mark the test with `@pytest.mark.vcr`, and use the `default_client` fixture.
+
+2. Define your OPS credentials, then record that one test. This calls live OPS
+   and counts against your quota.
 
    ```shell
-   pytest --record-mode=rewrite tests/test_api.py::test_family
+   make record T=tests/test_api.py::test_family
    ```
 
-   The recording file lands in `tests/cassettes/<module>/<test>.yaml`.
-   `rewrite` replaces an existing file.
+   The recording file lands in `tests/cassettes/<module>/<test>.yaml`, and
+   replaces an existing one. `T` takes any pytest selection.
 
 3. Check the recording file against the rules:
 
@@ -114,11 +118,33 @@ installs both. No test in the suite uses a recording file yet:
 
 4. Read the file before you commit it. This repository is public.
 
-Without `--record-mode`, a marked test replays its recording file. A request
-that is missing from the file fails the test instead of calling OPS.
+A request that is missing from the recording file fails the test instead of
+calling OPS.
 
-Tests that use `default_client` still skip without OPS credentials, even when
-they have a recording file. That changes when the suite moves to replay.
+#### Record a test again
+
+Record a test again only for one of these reasons:
+
+- The request that the test sends has changed.
+- A keep list in `tests/helpers/recording.py` has changed for the service.
+- OPS has changed. Then record every test of that service again.
+
+Recording files do not expire. Record while OPS is calm: a replayed test waits
+between requests as long as the recorded `X-Throttling-Control` header asks.
+
+#### Run tests against live OPS
+
+```shell
+make test-live
+```
+
+This runs the tests marked `live_canary`: the ones that check what only live OPS
+can prove. They send about 33 requests and count against your quota. To run
+another selection live, pass the flag yourself:
+
+```shell
+pytest --disable-recording tests/test_api.py::test_family
+```
 
 #### What a recording file keeps
 
@@ -164,6 +190,5 @@ print them again, so never share output from a run that used one.
 
 [ops registration]: https://developers.epo.org/user/register
 [pytest-recording]: https://github.com/kiwicom/pytest-recording
-[replay migration]: https://github.com/ip-tools/python-epo-ops-client/issues/210
 [trimming decision]: https://github.com/ip-tools/python-epo-ops-client/issues/204
 [vcr.py]: https://vcrpy.readthedocs.io/

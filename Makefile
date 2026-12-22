@@ -49,6 +49,13 @@ test: clean ## Run tests with virtualenv Python
 test-ci: clean ## Run tests in CI environment with virtualenv Python
 	pytest
 
+test-live: ## Run the live canary tests against live OPS
+	pytest -m live_canary --disable-recording
+
+record: ## Record OPS responses for a selection of tests: make record T=<selection>
+	@test -n "$(T)" || { echo "Select what to record: make record T=<selection>"; exit 1; }
+	pytest --record-mode=rewrite $(T)
+
 coverage: clean test-ci ## Check code coverage locally
 	coverage html
 	open htmlcov/index.html

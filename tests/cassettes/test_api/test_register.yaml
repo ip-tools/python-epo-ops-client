@@ -1,0 +1,65 @@
+interactions:
+- request:
+    body: grant_type=client_credentials
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '29'
+      Content-Type:
+      - application/x-www-form-urlencoded
+      User-Agent:
+      - python-requests/2.34.2
+    method: POST
+    uri: https://ops.epo.org/3.2/auth/accesstoken
+  response:
+    body:
+      string: '{"access_token": "REDACTED", "expires_in": "1199"}'
+    headers:
+      Content-Type:
+      - application/json
+      content-length:
+      - '50'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: (EP1000000)
+    headers:
+      Accept:
+      - application/xml
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '11'
+      Content-Type:
+      - text/plain
+      User-Agent:
+      - python-requests/2.34.2
+    method: POST
+    uri: https://ops.epo.org/3.2/rest-services/register/publication/epodoc/biblio
+  response:
+    body:
+      string: <ops:world-patent-data xmlns:ops="http://ops.epo.org" xmlns:reg="http://www.epo.org/register"
+        xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:cpc="http://www.epo.org/cpcexport"
+        xmlns:cpcdef="http://www.epo.org/cpcdefinition"><ops:register-search><reg:register-documents><reg:register-document><reg:bibliographic-data/></reg:register-document></reg:register-documents></ops:register-search></ops:world-patent-data>
+    headers:
+      Content-Type:
+      - application/xml;charset=utf-8
+      content-length:
+      - '414'
+      x-api:
+      - ops-v3.2
+      x-throttling-control:
+      - overloaded (images=green:50, inpadoc=green:30, other=green:1000, retrieval=green:50,
+        search=green:5)
+    status:
+      code: 200
+      message: OK
+version: 1
