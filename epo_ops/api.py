@@ -386,7 +386,12 @@ class Client(object):
         return response  # pragma: no cover
 
     def _check_for_exceeded_quota(self, response):
-        # Kept for downstream callers that still use the previous private name.
+        warnings.warn(
+            "_check_for_exceeded_quota is deprecated; "
+            "use _check_for_rejection instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return self._check_for_rejection(response)
 
     def _make_request(

@@ -99,7 +99,8 @@ def test_check_for_exceeded_quota_alias(offline_client, monkeypatch):
         "_check_for_rejection",
         lambda value: result if value is response else None,
     )
-    assert offline_client._check_for_exceeded_quota(response) is result
+    with pytest.warns(DeprecationWarning, match="_check_for_exceeded_quota"):
+        assert offline_client._check_for_exceeded_quota(response) is result
 
 
 @responses.activate
