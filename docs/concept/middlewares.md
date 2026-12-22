@@ -42,6 +42,29 @@ from epo_ops.middlewares.throttle.storages import SQLite
 throttler = Throttler(history_storage=SQLite("/path/to/throttle.db"))
 ```
 
+On Windows, the default `/var/tmp` path is unavailable and constructing a
+default `Client` raises `sqlite3.OperationalError: unable to open database
+file`. Pass a writable path to `SQLite` and supply the throttler when
+constructing the client:
+
+```python
+from pathlib import Path
+
+import epo_ops
+from epo_ops.middlewares import Throttler
+from epo_ops.middlewares.throttle.storages import SQLite
+
+db_path = Path.home() / ".cache" / "python-epo-ops-client" / "throttle.db"
+client = epo_ops.Client(
+    key="key",
+    secret="secret",
+    middlewares=[Throttler(history_storage=SQLite(str(db_path)))],
+)
+```
+
+The cache middleware has the same `/var/tmp` default path; pass a `region` with
+a writable backend on Windows when using `Dogpile`.
+
 A custom storage implements `Storage.delay_for(service)` to return the number
 of seconds to wait before a request, and `Storage.update(headers)` to record
 throttling headers from a response.

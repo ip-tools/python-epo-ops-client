@@ -73,6 +73,22 @@ response = client.published_data(
 )
 ```
 
+### Citations
+
+The bibliographic response contains backward citations: documents cited by the
+requested publication. OPS has no dedicated forward citation endpoint. To find
+forward citations, documents that cite a publication, search the citation CQL
+index (`ct`) with `published_data_search`:
+
+```python
+forward_citations = client.published_data_search("ct=EP1000000")
+```
+
+Use the `ex` or `op` CQL indexes for citations made during examination or
+opposition. See the [EPO OPS search queries FAQ][ops-search-faq] for details.
+
+[ops-search-faq]: https://www.epo.org/en/service-support/faq/searching-patents/open-patent-services/search-queries-tips-and-tricks/how-do-i
+
 ### Description and claims
 
 Use `endpoint` rather than `constituents` to retrieve the document description
@@ -171,6 +187,57 @@ with open("page-1.tiff", "wb") as image_file:
 
 Pass `document_format="application/pdf"` when `formats` lists
 `application/pdf` for that image set.
+
+### Download a full PDF
+
+OPS returns one page per image request, including when the requested format is
+PDF. To download a complete publication as a single PDF, iterate over the
+`number-of-pages` attribute of the `FullDocument` image set and merge the
+single-page PDFs. The following example uses [pypdf][], which is not a dependency
+of python-epo-ops-client:
+
+```python
+from io import BytesIO
+from xml.etree import ElementTree as ET
+
+from pypdf import PdfReader, PdfWriter
+
+NS = {"ops": "http://ops.epo.org"}
+
+inquiry = client.published_data(
+    reference_type="publication",
+    input=Docdb("1000000", "EP", "A1"),
+    endpoint="images",
+)
+
+root = ET.fromstring(inquiry.content)
+full_document = root.find(".//ops:document-instance[@desc='FullDocument']", NS)
+formats = [
+    fmt.text
+    for fmt in full_document.iterfind(
+        "ops:document-format-options/ops:document-format", NS
+    )
+]
+if "application/pdf" not in formats:
+    raise RuntimeError("OPS does not offer this document as PDF pages")
+
+writer = PdfWriter()
+for page in range(1, int(full_document.get("number-of-pages")) + 1):
+    pdf_page = client.image(
+        path=full_document.get("link"),
+        range=page,
+        document_format="application/pdf",
+    )
+    writer.append(PdfReader(BytesIO(pdf_page.content)))
+
+with open("document.pdf", "wb") as pdf_file:
+    writer.write(pdf_file)
+```
+
+If OPS offers only TIFF pages for a document, download those pages and convert
+them to PDF with an image conversion tool.
+
+[pypdf]: https://pypdf.readthedocs.io/
 
 ### Published data search
 
