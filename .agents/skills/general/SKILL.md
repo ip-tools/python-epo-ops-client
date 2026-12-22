@@ -45,15 +45,21 @@ Guidelines for any project.
 
 - When someone says "submit a patch", they usually mean "please commit,
   push, and create or update a PR".
-- When someone says "process review comments", or "process+", they usually
-  mean "please check all new comments on a PR, act on them when actionable
-  by submitting more commits, and briefly respond about the outcome".
-- When someone says "check+ a ticket (GH-xxx)", they usually mean "please
-  process GH-xxx, submit a patch when applicable, and respond briefly on
-  the original conversation".
-- When someone says "refresh GH-xxx", they usually mean "please rebase this
-  PR's branch on top of the one it is stacked upon, resolve conflicts, and
-  re-apply instructions from AGENTS.md and others".
+- When someone says "process GH-xxx" on a pull request, they usually mean:
+  When a pull request has conflicts, resolve them first. Then, iterate all
+  unresolved review comments one by one, check if anything is actionable,
+  then submit more commits to this PR, and briefly respond about the outcome
+  on the corresponding comment thread.
+  If no actionable comments have been discovered, check the CI outcome of the
+  PR: If it has errors, discover and fix them. At the end of your work, commit,
+  push, and open or update a PR with your fix. Finally, respond briefly on the
+  original conversation.
+- When someone says "process GH-xxx" on an issue / a ticket, they usually mean:
+  Process new comments in a ticket or its original description, submit or update
+  a patch when applicable, and respond briefly on the original conversation.
+- When someone says "refresh GH-xxx" on a pull request, they usually mean:
+  Reload all skills, then resolve conflicts on this PR if any, then re-apply
+  instructions from enabled skills to the patch at hand, and push.
 
 #### Commit messages and changelog items
 
@@ -116,7 +122,7 @@ Guidelines for any project.
   ## About
   A short description of the feature.
   ## Highlights
-  Very high-level items that outline the feature or its implementation.
+  Very high-level items that outline the feature or its implementation, when applicable.
   ## Details
   Any other details. For example, inline a summary of findings from the
   conversation that led to this PR.
