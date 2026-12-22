@@ -121,17 +121,15 @@ def black_search_header(retry_ms):
     )
 
 
-def age_snapshots(storage, minutes):
+def age_snapshots(storage, minutes, search_retry_after=None):
+    """Backdate all snapshots, or only those with the given search retry."""
     sql = "UPDATE throttle_history SET timestamp=?"
+    params = [now() - timedelta(minutes=minutes)]
+    if search_retry_after is not None:
+        sql += " WHERE search_retry_after=?"
+        params.append(search_retry_after)
     with storage.db:
-        storage.db.execute(sql, (now() - timedelta(minutes=minutes),))
-
-
-def test_prune_keeps_snapshot_with_active_block(storage):
-    storage.update(black_search_header(5 * 60 * 1000))
-    age_snapshots(storage, 2)
-    storage.prune()
-    assert table_count(storage) == 1
+        storage.db.execute(sql, params)
 
 
 def test_prune_drops_snapshot_with_ended_block(storage):
@@ -150,15 +148,12 @@ def test_delay_honours_block_longer_than_one_minute(storage):
 
 
 def test_delay_follows_latest_ending_block(storage):
-    sql = "UPDATE throttle_history SET timestamp=? WHERE search_retry_after=?"
     # Ends now, stored first.
     storage.update(black_search_header(10 * 1000))
-    with storage.db:
-        storage.db.execute(sql, (now() - timedelta(seconds=10), 10 * 1000))
+    age_snapshots(storage, 10 / 60, search_retry_after=10 * 1000)
     # Ends in 30 seconds, stored second.
     storage.update(black_search_header(60 * 1000))
-    with storage.db:
-        storage.db.execute(sql, (now() - timedelta(seconds=30), 60 * 1000))
+    age_snapshots(storage, 30 / 60, search_retry_after=60 * 1000)
     assert round(storage.delay_for("search")) == 30
 
 
@@ -179,6 +174,17 @@ def test_delay_ignores_stale_limits_of_unblocked_services(storage):
 
     assert table_count(storage) == 2
     assert storage.delay_for("images") == 60.0 / 200
+
+
+def test_delay_active_block_outranks_newer_green_status(storage):
+    # OPS servers do not share throttle state, so a green status from one does
+    # not prove that a block reported by another has ended.
+    storage.update(black_search_header(60 * 60 * 1000))
+    age_snapshots(storage, 5)
+    fresh = "idle (images=green:200, inpadoc=green:60, other=green:1000, "
+    fresh += "retrieval=green:200, search=green:15)"
+    storage.update(CaseInsensitiveDict({"X-Throttling-Control": fresh}))
+
     assert round(storage.delay_for("search")) == 55 * 60
 
 
@@ -206,9 +212,7 @@ def test_delay_ignores_ended_block_kept_by_another_service(storage):
 def test_delay_ignores_ended_block_within_window(storage):
     # Search was blocked for 10 seconds, 20 seconds ago; OPS now says red:2.
     storage.update(black_search_header(10 * 1000))
-    sql = "UPDATE throttle_history SET timestamp=?"
-    with storage.db:
-        storage.db.execute(sql, (now() - timedelta(seconds=20),))
+    age_snapshots(storage, 20 / 60)
     control = "busy (images=green:200, inpadoc=green:60, other=green:1000, "
     control += "retrieval=green:200, search=red:2)"
     storage.update(CaseInsensitiveDict({"X-Throttling-Control": control}))

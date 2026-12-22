@@ -37,8 +37,12 @@ time. Configure Python logging for the `epo_ops` logger to see it.
 
 The default storage is `SQLite`, which keeps a one-minute rolling window of
 throttle history in `/var/tmp/python-epo-ops-client/throttle_history.db`.
-Records with a black status are kept until their retry interval ends. You
-can pass a custom `Storage` implementation to `Throttler`:
+Records with a black status are kept until their retry interval ends. Until
+then, the block also outranks a newer green status for the same service: OPS
+servers do not share throttle state, so a green status from one server does not
+prove that the block has ended.
+
+You can pass a custom `Storage` implementation to `Throttler`:
 
 ```python
 from epo_ops.middlewares import Throttler

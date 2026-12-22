@@ -81,7 +81,7 @@ class SQLite(Storage):
         except sqlite3.OperationalError:
             pass
 
-    def blocked_until(self, *services):
+    def _block_end_sql(self, *services):
         """SQL expression for the Julian day when the longest black-status
         block of the given services, by default all, ends in a snapshot."""
         services = services or self.SERVICES
@@ -100,7 +100,7 @@ class SQLite(Storage):
         DELETE FROM throttle_history
         WHERE timestamp < datetime('now', '-1 minute')
         AND {0} < julianday('now')
-        """.format(self.blocked_until())
+        """.format(self._block_end_sql())
         with self.db:
             self.db.execute(sql)
 
@@ -139,14 +139,16 @@ class SQLite(Storage):
         # A black snapshot counts only while this service's own block lasts,
         # also beyond the one-minute window, where another service's block may
         # keep the row; other snapshots count within the window. Lowest limit
-        # first; among black snapshots, the latest-ending block.
-        blocked_until = self.blocked_until(service)
+        # first; among black snapshots, the latest-ending block. An active block
+        # thus outranks a newer green status: OPS servers do not share throttle
+        # state, so that status does not prove that the block has ended.
+        block_end = self._block_end_sql(service)
         sql = """\
         SELECT * FROM throttle_history
         WHERE ({0} > 0 AND timestamp >= datetime('now', '-1 minute'))
         OR {1} >= julianday('now')
         ORDER BY {0}, {1} DESC limit 1
-        """.format(limit, blocked_until)
+        """.format(limit, block_end)
         with self.db:
             r = self.db.execute(sql).fetchone()
 
