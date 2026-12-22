@@ -73,8 +73,9 @@ CHANGELOG.md                      Release notes
   403 to `http_status_codes` because expired-token and quota errors must not be
   cached.
 - Custom query errors and quota exceptions live in `epo_ops.exceptions`. Query
-  errors subclass `InvalidInput`, a `ValueError`. `raise_for_status` defaults
-  to true and can be disabled on the client.
+  errors subclass `InvalidInput`, a `ValueError`, and quota exceptions subclass
+  `requests.HTTPError`. `raise_for_status` defaults to true and can be disabled
+  on the client.
 - Package metadata and dependencies live in `pyproject.toml`, with dynamic
   versioning handled by `versioningit`.
 - The CI matrix in `.github/workflows/main.yml` runs the full suite on Python
@@ -115,15 +116,20 @@ CHANGELOG.md                      Release notes
 - Tests are flat `tests/test_*.py` modules, except `tests/middlewares/`, which
   mirrors `epo_ops/middlewares/`. Shared fixtures live in `tests/conftest.py`
   and helpers in `tests/helpers/`.
-- Live tests use the `default_client`, `cached_client`, or `clients` fixtures.
-  These call `get_secrets_or_skip_tests`, read `OPS_KEY` and `OPS_SECRET` from
-  the environment or `.env`, and spend OPS quota. They skip without credentials.
-- Offline tests use the `offline_client` or `offline_cached_client` fixtures,
-  which carry dummy credentials, and mock HTTP with `responses`. Prefer offline
-  tests for new behavior.
-- Request-validation tests in `tests/test_client_validation.py` use the
-  `recording_client` fixture. It replaces the HTTP call with a recorder, so the
-  tests make no network call.
+- Live tests use the `default_client`, `cached_client`, `clients`, or
+  `reset_cached_clients` fixtures. These call `get_secrets_or_skip_tests`, read
+  `OPS_KEY` and `OPS_SECRET` from the environment or `.env`, and spend OPS
+  quota. They skip without credentials.
+- Offline tests that send requests mock HTTP with `responses`. Use the
+  `offline_client` or `offline_cached_client` fixtures, which carry dummy
+  credentials, or build a `Client("key", "secret")` when the test needs its own
+  middlewares or options. Tests of models and helpers need no `Client`. Prefer
+  offline tests for new behavior.
+- Request-validation tests in `tests/test_client_validation.py` make no network
+  call. For input that must be rejected, use that module's `client` fixture,
+  which fails the test if a request is made. For input that must be accepted,
+  use the shared `recording_client` fixture, which records the request instead
+  of sending it.
 - Do not hard-code credentials in tests.
 - `pyproject.toml` configures pytest with coverage reporting. `make test` reruns
   the last failed tests, or the full suite when none failed; use `make test-ci`
