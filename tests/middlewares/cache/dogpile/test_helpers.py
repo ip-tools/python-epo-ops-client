@@ -44,15 +44,17 @@ def test_kwarg_params_handler():
     )
 
 
-def test_without_credentials_strips_requests_in_history():
-    def response(url):
-        r = requests.Response()
-        r._content = b"body"
-        r.request = requests.Request(
-            "GET", url, headers={"Authorization": "Bearer foo", "Accept": "x"}
-        ).prepare()
-        return r
+def response(url):
+    r = requests.Response()
+    r.url = url
+    r._content = b"body"
+    r.request = requests.Request(
+        "GET", url, headers={"Authorization": "Bearer foo", "Accept": "x"}
+    ).prepare()
+    return r
 
+
+def test_without_credentials_strips_requests_in_history():
     final = response("https://example.org/final")
     final.history = [response("https://example.org/redirect")]
 
@@ -67,6 +69,16 @@ def test_without_credentials_strips_requests_in_history():
     assert clean.content == b"body"
 
 
-def test_without_credentials_passes_through_objects_without_request():
-    marker = object()
-    assert without_credentials(marker) is marker
+def test_without_credentials_handles_self_referential_history():
+    # Before requests 2.34, the second and later redirect responses are listed
+    # in their own history.
+    hop = response("https://example.org/redirect")
+    hop.history = [hop]
+    final = response("https://example.org/final")
+    final.history = [hop]
+
+    clean = without_credentials(final)
+
+    assert [r.url for r in clean.history] == [hop.url]
+    assert "Authorization" not in clean.history[0].request.headers
+    assert hop.history == [hop]

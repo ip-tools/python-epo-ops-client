@@ -44,15 +44,20 @@ def without_credentials(response):
     """Return a copy of a response whose originating requests, including
     redirects in its history, lack credential headers such as the OAuth
     bearer token. Objects without a request pass through unchanged."""
-    request = getattr(response, "request", None)
-    if request is None:
+    if getattr(response, "request", None) is None:
         return response
-    # Read the body first, so the copy and the original share it instead of
-    # the copy draining the original's stream when the cache pickles it.
-    response.content  # noqa: B018
+    clean = _strip_credentials(response)
+    clean.history = [_strip_credentials(r) for r in response.history]
+    return clean
+
+
+def _strip_credentials(response):
+    """Return a copy of a single response without credential headers and
+    without history."""
     clean = copy.copy(response)
-    clean.request = request.copy()
+    clean.request = response.request.copy()
     for header in CREDENTIAL_HEADERS:
         clean.request.headers.pop(header, None)
-    clean.history = [without_credentials(r) for r in response.history]
+    # Before requests 2.34, a redirect response can be part of its own history.
+    clean.history = []
     return clean
