@@ -385,6 +385,10 @@ class Client(object):
                 raise
         return response  # pragma: no cover
 
+    def _check_for_exceeded_quota(self, response):
+        # Kept for downstream callers that still use the previous private name.
+        return self._check_for_rejection(response)
+
     def _make_request(
         self, url, data, extra_headers=None, params=None, use_get=False
     ):

@@ -91,6 +91,17 @@ def test_mock_quota_exceeded(
         assert excinfo.value.response.status_code == 403
 
 
+def test_check_for_exceeded_quota_alias(offline_client, monkeypatch):
+    response = object()
+    result = object()
+    monkeypatch.setattr(
+        offline_client,
+        "_check_for_rejection",
+        lambda value: result if value is response else None,
+    )
+    assert offline_client._check_for_exceeded_quota(response) is result
+
+
 @responses.activate
 def test_throttling_control_exposes_header(
     ops_backend_with_quota_exceeded, offline_client, monkeypatch
