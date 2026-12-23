@@ -52,9 +52,10 @@ and this project adheres to
   Before a wait longer than 60 seconds, it logs a warning. Thanks, @dbolser.
 - Fixed the Dogpile cache middleware: cached responses no longer carry the
   `Authorization` header with the OPS access token, and the cache key includes
-  the HTTP method. Delete an existing cache file to drop tokens stored by
-  earlier versions, by default `/var/tmp/python-epo-ops-client/cache.dbm`.
-  Thanks, @dbolser.
+  the HTTP method. Delete cache files written by earlier versions to drop
+  stored tokens; see the
+  [middleware documentation](https://python-epo-ops-client.readthedocs.io/concept/middlewares.html#dogpile-cache)
+  for default cache paths. Thanks, @dbolser.
 
 ## [4.5.0] - 2026-12-22
 
