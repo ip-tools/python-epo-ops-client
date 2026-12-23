@@ -13,8 +13,8 @@ robots to run between 19:00 and 07:00 GMT.
 ## Run it by hand
 
 On the [Actions page][actions], open _Live canary_ and select _Run workflow_.
-Select the full suite option to run every test live, not only the marked ones. A manual run
-reports only in its own result.
+Select the full suite option to run every test live, not only the marked ones.
+A manual run reports only in its own result.
 
 ## Outcomes
 
@@ -30,7 +30,9 @@ reports only in its own result.
 ## Handle a failure
 
 The public log leaves out the values of failed assertions, because they can hold
-OPS data. To see them, run the failed test live on your machine:
+OPS data. It also shortens tracebacks, because the full ones can hold the OPS
+credentials. To see both, run the failed test live on your machine, and don't
+post the output:
 
 ```shell
 pytest --disable-recording tests/test_api.py::test_family

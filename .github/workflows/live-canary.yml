@@ -10,7 +10,8 @@ on:
   workflow_dispatch:
     inputs:
       full-suite:
-        description: Run the full test suite live, not only the live canary tests
+        description: >-
+          Run the full test suite live, not only the live canary tests
         type: boolean
         default: false
 
@@ -58,15 +59,21 @@ jobs:
         OPS_SECRET: ${{ secrets.OPS_API_CONSUMER_SECRET }}
         SELECTION: ${{ !inputs.full-suite && 'live_canary' || '' }}
       run: |
-        # Plain asserts keep OPS data out of the public log.
-        run_tests() { pytest --disable-recording --assert=plain -m "$SELECTION" "$@"; }
+        # The log is public. Plain asserts keep OPS data out of it. Short
+        # tracebacks keep out the Authorization header, which pytest otherwise
+        # prints after a network error. Don't add --showlocals or --full-trace.
+        run_tests() {
+          pytest --disable-recording --assert=plain --tb=short \
+            -m "$SELECTION" "$@"
+        }
 
         # tests/helpers/ops_report.py exits with 75 when OPS throttling caused
         # every failure.
         status=0
         run_tests || status=$?
         if [ "$status" -eq 75 ]; then
-          echo "::notice::OPS blocked the run. Retrying the blocked tests in 10 minutes."
+          echo "::notice::OPS blocked the run." \
+            "Retrying the blocked tests in 10 minutes."
           sleep 600
           status=0
           run_tests --last-failed || status=$?
@@ -82,13 +89,16 @@ jobs:
     # The report job of the next scheduled run looks for this step by its name.
     - name: Mark run as inconclusive
       if: steps.tests.outputs.outcome == 'inconclusive'
-      run: echo "::warning::Inconclusive. OPS blocked the run twice, so it proves nothing."
+      run: >-
+        echo "::warning::Inconclusive.
+        OPS blocked the run twice, so it proves nothing."
 
     # A manual run has no other report, so it must not look like a pass.
     - name: Fail unless the tests passed
       if: >-
         steps.tests.outputs.outcome == 'failed' ||
-        (steps.tests.outputs.outcome == 'inconclusive' && github.event_name == 'workflow_dispatch')
+        (steps.tests.outputs.outcome == 'inconclusive' &&
+        github.event_name == 'workflow_dispatch')
       run: exit 1
 
   report:
@@ -116,5 +126,6 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         OUTCOME: ${{ needs.canary.outputs.outcome || 'failed' }}
-        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        RUN_URL: "${{ github.server_url }}/${{ github.repository }}\
+          /actions/runs/${{ github.run_id }}"
       run: .github/scripts/report-live-canary.sh
