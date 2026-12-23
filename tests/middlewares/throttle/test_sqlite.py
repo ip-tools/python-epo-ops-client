@@ -17,6 +17,11 @@ def single_col_query(storage, col):
     return single_value_query(storage, sql)
 
 
+def assert_block_remaining(storage, service, seconds):
+    """Check a block's remaining delay, allowing 5 seconds of test run time."""
+    assert seconds - 5 < storage.delay_for(service) <= seconds
+
+
 # Tests
 def test_columns_generation(cols):
     for service, field in product(
@@ -113,6 +118,7 @@ def test_delay_expired_history(expired_throttle_history):
 def test_delay(throttle_history):
     storage = throttle_history["storage"]
     expected = throttle_history["expected"]
+    assert_block_remaining(storage, "search", expected.pop("search"))
     for k, v in expected.items():
         # We round to account for db operation time
         assert round(storage.delay_for(k), 0) == round(v, 0)
@@ -151,7 +157,7 @@ def test_delay_honours_block_longer_than_one_minute(storage):
     # OPS blocked search for 5 minutes, 2 minutes ago: 3 minutes remain.
     storage.update(black_search_header(5 * 60 * 1000))
     age_snapshots(storage, 2)
-    assert round(storage.delay_for("search")) == 3 * 60
+    assert_block_remaining(storage, "search", 3 * 60)
     # The stale snapshot kept for the search block does not apply to images.
     assert storage.delay_for("images") == 0
 
@@ -163,7 +169,7 @@ def test_delay_follows_latest_ending_block(storage):
     # Ends in 30 seconds, stored second.
     storage.update(black_search_header(60 * 1000))
     age_snapshots(storage, 30 / 60, search_retry_after=60 * 1000)
-    assert round(storage.delay_for("search")) == 30
+    assert_block_remaining(storage, "search", 30)
 
 
 def test_delay_ignores_stale_limits_of_unblocked_services(storage):
@@ -194,7 +200,7 @@ def test_delay_active_block_outranks_newer_green_status(storage):
     fresh += "retrieval=green:200, search=green:15)"
     storage.update(CaseInsensitiveDict({"X-Throttling-Control": fresh}))
 
-    assert round(storage.delay_for("search")) == 55 * 60
+    assert_block_remaining(storage, "search", 55 * 60)
 
 
 def test_delay_ignores_ended_block_kept_by_another_service(storage):
