@@ -186,6 +186,8 @@ print them again, so never share output from a run that used one.
   your account. Check `OPS_KEY` and `OPS_SECRET`, then record the test again.
 - **`failed login`:** the file holds a rejected login. Delete the file, then
   record the test again.
+- **`Authorization header` or `Cookie header`:** the file holds a request header
+  that may contain credentials. Delete the file, then record the test again.
 - **`untrimmed body` or `untrimmed headers`:** the file was edited by hand, or a
   keep list changed after the recording. Record the test again.
 
