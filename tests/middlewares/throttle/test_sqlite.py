@@ -144,7 +144,8 @@ def test_delay_honours_block_longer_than_one_minute(storage):
     storage.update(black_search_header(5 * 60 * 1000))
     age_snapshots(storage, 2)
     assert round(storage.delay_for("search")) == 3 * 60
-    assert storage.delay_for("images") < 1  # green: pacing only
+    # The stale snapshot kept for the search block does not apply to images.
+    assert storage.delay_for("images") == 0
 
 
 def test_delay_follows_latest_ending_block(storage):
