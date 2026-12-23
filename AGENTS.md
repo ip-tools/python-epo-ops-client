@@ -49,7 +49,7 @@ tests/                            Pytest suite and shared fixtures
 tests/helpers/                    Test helper functions and factories
 .agents/skills/                   Vendored agent skills
 docs/                             Sphinx documentation: handbook pages and contributor guides
-.github/workflows/                CI test, live canary, docs, and PyPI release workflows
+.github/workflows/                Test, live canary, docs, and release workflows
 CHANGELOG.md                      Release notes
 ```
 
