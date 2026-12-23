@@ -41,14 +41,24 @@ def kwarg_params_handler(**kwargs):
 CREDENTIAL_HEADERS = ("Authorization",)
 
 
-def without_credentials(response):
+def has_unread_stream(response):
+    """Return whether a response holds an unread streaming body."""
+    return getattr(response, "_content", None) is False and not getattr(
+        response, "_content_consumed", True
+    )
+
+
+def without_credentials(response, materialize=False):
     """Return a copy of a response whose originating requests, including
     redirects in its history, lack credential headers such as the OAuth
-    bearer token. Objects without a request pass through unchanged."""
+    bearer token. Objects without a request pass through unchanged. When
+    ``materialize`` is true, read an unread streaming body before copying."""
     if getattr(response, "request", None) is None:
         return response
-    clean = _strip_credentials(response)
-    clean.history = [_strip_credentials(r) for r in response.history]
+    clean = _strip_credentials(response, materialize)
+    clean.history = [
+        _strip_credentials(r, materialize) for r in response.history
+    ]
     return clean
 
 
@@ -68,14 +78,13 @@ def _without_credentials_request(request):
     return clean
 
 
-def _strip_credentials(response):
+def _strip_credentials(response, materialize=False):
     """Return a copy of a single response without credential headers and
     without history."""
-    # Read an unread stream before copying. Pickling the copy shares raw with
-    # the original and would otherwise drain the live response.
-    if getattr(response, "_content", None) is False and not getattr(
-        response, "_content_consumed", True
-    ):
+    # Read an unread stream before copying for serializing backends. Pickling
+    # the copy shares raw with the original and would otherwise drain the live
+    # response.
+    if materialize and has_unread_stream(response):
         _ = response.content
     # copy.copy() uses Response.__getstate__, which consumes the content and
     # drops raw because pickled responses cannot keep it.

@@ -3,6 +3,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 import responses
+from dogpile.cache import make_region
 from platformdirs import user_cache_dir
 
 import epo_ops
@@ -195,9 +196,22 @@ def test_streaming_response_keeps_live_content(module_cache):
 
     live = request.get(url, stream=True)
     cached = request.get(url, stream=True)
+    assert len(responses.calls) == 1
 
     assert live.content == b"payload"
     assert cached.content == b"payload"
+
+
+@responses.activate
+def test_streaming_response_stays_unread_for_memory_cache():
+    region = make_region().configure("dogpile.cache.memory")
+    url = "https://ops.epo.org/3.2/rest-services/stream-memory"
+    responses.add(responses.GET, url, body=b"payload")
+    request = Request([Dogpile(region)])
+
+    response = request.get(url, stream=True)
+
+    assert response.raw.read() == b"payload"
 
 
 @responses.activate
