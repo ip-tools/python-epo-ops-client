@@ -44,8 +44,8 @@ response = client.published_data(
 
 `reference_type` accepts `"publication"`, `"application"`, or `"priority"` where
 the OPS service supports it. `published_data` endpoints include `"biblio"`,
-`"equivalents"`, `"abstract"`, `"claims"`, `"description"`, `"fulltext"`, and
-`"images"`.
+`"equivalents"`, `"full-cycle"`, `"abstract"`, `"claims"`, `"description"`,
+`"fulltext"`, and `"images"`.
 
 Image retrieval uses a two-step process. First request the entry with
 `published_data(..., endpoint="images")` to obtain the image path, then call
