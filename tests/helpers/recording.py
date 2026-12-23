@@ -136,18 +136,13 @@ def trim_response(uri, response):
         for name, values in response["headers"].items()
         if name.lower() in KEEP_HEADERS
     }
+    _replace_header(headers, "X-Throttling-Control", CALM_THROTTLE_STATUS)
     body = response["body"]["string"]
     if response["status"]["code"] >= 400 or not body:
         return dict(response, headers=headers)
 
     trimmed = _trim_body(uri, body, _header(response, "Content-Type"))
-    replaced = {
-        "content-length": str(len(trimmed)),
-        "x-throttling-control": CALM_THROTTLE_STATUS,
-    }
-    for name in headers:
-        if name.lower() in replaced:
-            headers[name] = [replaced[name.lower()]]
+    _replace_header(headers, "Content-Length", str(len(trimmed)))
     return dict(response, headers=headers, body={"string": trimmed})
 
 
@@ -169,10 +164,6 @@ def find_violations(path):
                 violations.append(
                     "untrimmed {0}: {1}".format(part, request.uri)
                 )
-        # An error response keeps its throttle status. After a black one, a
-        # replayed test would sleep for the recorded Retry-After.
-        if "black" in _header(response, "X-Throttling-Control"):
-            violations.append("black throttle status: " + request.uri)
     return violations
 
 
@@ -242,6 +233,13 @@ def _prune(element, keep):
             element.removeAttribute(name)
 
     return element.localName in keep or element.hasChildNodes()
+
+
+def _replace_header(headers, name, value):
+    """Set a header to a new value, but only if it is present."""
+    for key in headers:
+        if key.lower() == name.lower():
+            headers[key] = [value]
 
 
 def _header(response, name):

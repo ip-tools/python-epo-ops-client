@@ -189,9 +189,14 @@ def test_trim_updates_content_length():
     }
 
 
-def test_trim_replaces_throttle_status():
+@pytest.mark.parametrize(
+    "body, status", [(SEARCH_BODY, 200), (b"", 200), (b"<fault/>", 403)]
+)
+def test_trim_replaces_throttle_status(body, status):
     response = make_response(
-        SEARCH_BODY, X_Throttling_Control="overloaded (search=green:5)"
+        body,
+        status=status,
+        X_Throttling_Control="overloaded (search=red:1)",
     )
 
     trimmed = trim_response(SERVICES_URL + "published-data/search", response)
@@ -205,7 +210,7 @@ def test_trim_replaces_throttle_status():
 def test_trim_drops_headers_that_nothing_reads(status):
     kept = {
         "x-api": "ops-v3.2",
-        "x-throttling-control": "idle (search=green:30)",
+        "x-throttling-control": CALM_THROTTLE_STATUS,
         "x-rejection-reason": "RegisteredQuotaPerWeek",
         "retry-after": "1000",
     }
@@ -326,14 +331,14 @@ def test_guard_rejects_untrimmed_headers(recording_file):
     ]
 
 
-def test_guard_rejects_black_throttle_status(recording_file):
+def test_guard_rejects_real_throttle_status(recording_file):
     uri = SERVICES_URL + "published-data/search"
     response = make_response(
         b"<fault/>", status=403, X_Throttling_Control="busy (search=black:0)"
     )
 
     assert find_violations(recording_file(uri, response)) == [
-        "black throttle status: " + uri
+        "untrimmed headers: " + uri
     ]
 
 

@@ -186,8 +186,6 @@ print them again, so never share output from a run that used one.
   record the test again.
 - **`untrimmed body` or `untrimmed headers`:** the file was edited by hand, or a
   keep list changed after the recording. Record the test again.
-- **`black throttle status`:** OPS was blocking requests during the recording.
-  Wait for the block to end, then record the test again.
 
 [ops registration]: https://developers.epo.org/user/register
 [pytest-recording]: https://github.com/kiwicom/pytest-recording
