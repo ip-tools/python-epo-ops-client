@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+"""OPS client and service request methods."""
+
 import logging
 import warnings
 from base64 import b64encode
@@ -19,6 +21,12 @@ DEFAULT_NETWORK_TIMEOUT = 10.0
 
 
 class Client(object):
+    """Client for the European Patent Office OPS v3.2 API.
+
+    Handles access-token authentication and dispatches requests through the
+    configured middleware stack.
+    """
+
     __auth_url__ = "https://ops.epo.org/3.2/auth/accesstoken"
     __service_url_prefix__ = "https://ops.epo.org/3.2/rest-services"
 
@@ -40,6 +48,15 @@ class Client(object):
         timeout=DEFAULT_NETWORK_TIMEOUT,
         raise_for_status=True,
     ):
+        """Create an OPS client.
+
+        :param key: OPS consumer key.
+        :param secret: OPS consumer secret.
+        :param accept_type: Response media type: ``xml`` or ``json``.
+        :param middlewares: Middleware instances; defaults to ``[Throttler()]``.
+        :param timeout: Network timeout in seconds.
+        :param raise_for_status: Raise on non-success HTTP responses.
+        """
         self.accept_type = "application/{0}".format(accept_type)
         self.middlewares = middlewares
         if middlewares is None:
@@ -63,31 +80,14 @@ class Client(object):
         endpoint=None,
         constituents: Optional[List[str]] = None,
     ) -> requests.Response:
-        """
-        Retrieves the patent numbers of the extended patent family related to the input (INPADOC family).
+        """Retrieve the extended patent family for a document.
 
-        Args:
-            reference_type (str): Any of "publication", "application", or "priority".
-            input (Epodoc or Docdb): The document number. Cannot be Original.
-            endpoint (optional): None. Not applicable for family service.
-            constituents (List[str], optional): List of "biblio", "legal" or both.
-                                                Defaults to None.
-
-        Returns:
-            requests.Response: a requests.Response object.
-
-        Examples:
-            >>> response = client.family("publication", epo_ops.models.Epodoc("EP1000000"))
-            >>> response
-            <Response [200]>
-            >>> len(response.text)
-            8790
-
-            >>> response_with_constituents = client.family("publication", epo_ops.models.Epodoc("EP1000000"), None, ["biblio", "legal"])
-            >>> response_with_constituents
-            <Response [200]>
-            >>> len(response_with_constituents.text)
-            160206
+        :param reference_type: One of ``publication``, ``application``, or
+            ``priority``.
+        :param input: Document number as ``Docdb`` or ``Epodoc``.
+        :param endpoint: Deprecated and ignored.
+        :param constituents: Optional list of ``biblio`` and/or ``legal``.
+        :returns: The OPS response.
         """
         self.validate.reference_type(reference_type)
         self.validate.family_input(input)
@@ -120,18 +120,14 @@ class Client(object):
         range: int = 1,
         document_format: str = "application/tiff",
     ) -> requests.Response:
-        """
-        Retrieve the image page for a given path, one page at a time.
-        The path needs to be retrieved from the xml resulting from a prior inquiry using
-        the published_data() service with the 'endpoint="images"' argument.
+        """Retrieve one page of a document image.
 
-        Args:
-            path (str): contained in the 'link' attribute of the document instance element (inquiry xml).
-            range (int, optional): the number of the image page to be fetched. Defaults to 1.
-            document_format (str, optional): depends on the inquiry response. Defaults to "application/tiff".
+        First obtain ``path`` with ``published_data(..., endpoint="images")``.
 
-        Returns:
-            requests.Response: a requests.Response object.
+        :param path: Image path from the published-data response.
+        :param range: Page number to retrieve.
+        :param document_format: Image media type.
+        :returns: The OPS response.
         """
         page = self.validate.image_request(path, range)
         return self._image_request(path, page, document_format)
@@ -141,25 +137,12 @@ class Client(object):
         reference_type: str,
         input: Union[Docdb, Epodoc],
     ) -> requests.Response:
-        """
-        Retrieval service for legal data.
+        """Retrieve legal status data for a document.
 
-        Args:
-            reference_type (str): Any of "publication", "application", or "priority".
-            input (Epodoc or Docdb): The document number as an Epodoc or Docdb data object.
-        Returns:
-            requests.Response: a requests.Response object.
-
-        Examples:
-            >>> response = client.legal("publication", epo_ops.models.Epodoc("EP1000000"))
-            >>> response
-            <Response [200]>
-            >>> "ops:legal" in response.text
-            True
-
-        Note:
-            This service provides access to legal status information for patents
-            as documented in chapter 3.5 of the OPS v3.2 documentation.˜
+        :param reference_type: One of ``publication``, ``application``, or
+            ``priority``.
+        :param input: Document number as ``Docdb`` or ``Epodoc``.
+        :returns: The OPS response.
         """
         self.validate.reference_type(reference_type)
         self.validate.legal_input(input)
@@ -178,48 +161,17 @@ class Client(object):
         input: Union[Original, Docdb, Epodoc],
         output_format: str,
     ) -> requests.Response:
-        """
-        This service converts a patent number from one input format into another format.
+        """Convert a patent number between original, Docdb, and Epodoc formats.
 
-        Args:
-            reference_type (str): Any of "publication", "application", or "priority".
-            input (Original, Epodoc or Docdb): The document number as a data object.
-            output_format (str): Any of "original", "epodoc" or "docdb".
+        Include the publication date when possible because number formatting can
+        vary by date.
 
-        Returns:
-            requests.Response: a requests.Response object.
-
-
-        Examples:
-            # from JP original to docdb
-            >>> response = client.number(
-                    "application",
-                    Original(number="2006-147056", country_code="JP", kind_code="A", date="20060526"),
-                    "docdb,
-                )
-
-            # from US original to epodoc
-            >>> response = client.number(
-                    "application",
-                    Original("08/921,321", "US", "A", "19970829"),
-                    "epodoc",
-                )
-
-            # from PCT original to docdb
-            >>> response = client.number(
-                    "application",
-                    Original("PCT/GB02/04635", date="19970829"),
-                    "docdb",
-                )
-
-        Use-cases:
-            Given that other OPS services use only the Epodoc or Docdb format,
-            the general use-case of this method is to convert the Original format
-            into either the Docdb or the Epodoc format.
-
-        Note:
-            It is especially important to include the date of publication in the input
-            whenever possible because number formatting may vary depending on the date.
+        :param reference_type: One of ``publication``, ``application``, or
+            ``priority``.
+        :param input: Document number as ``Original``, ``Docdb``, or ``Epodoc``.
+        :param output_format: Target format: ``original``, ``epodoc``, or
+            ``docdb``.
+        :returns: The OPS response.
         """
         self.validate.reference_type(reference_type)
         self.validate.number_conversion(input, output_format)
@@ -239,28 +191,22 @@ class Client(object):
         endpoint="biblio",
         constituents: Optional[List[str]] = None,
     ) -> requests.Response:
-        """
-        Retrieval service for published data.
+        """Retrieve published-data content for a document.
 
-        Args:
-            reference_type (str): Any of "publication", "application", or "priority".
-            input (Epodoc or Docdb): The document number as a Epodoc or Docdb data object.
-            endpoint (str, optional): "biblio", "equivalents", "full-cycle", "abstract",
-                                      "claims", "description", "fulltext", "images".
-                                      Defaults to "biblio".
-            constituents (list[str], optional): List of "biblio", "abstract", "images", "full-cycle".
+        Images and fulltext use two steps: query the endpoint, then fetch the
+        returned image path or content.
 
-        Returns:
-            requests.Response: a requests.Response object.
-
-        Note:
-        1) input cannot be a models.Original
-        2) only the endpoint "biblio" or "equivalents" use the constituents parameter.
-           Use the `endpoint` argument to retrieve "abstract", "claims", "description",
-           "full-cycle", "fulltext", or "images" data.
-        3) the images and fulltext retrieval require a two-step process: inquiry, then retrieval, e.g.
-           - client.published_data(..., endpoint='images',...) to retrieve the image path, then
-           - client.image(path=...)
+        :param reference_type: One of ``publication``, ``application``, or
+            ``priority``.
+        :param input: Document number as ``Docdb`` or ``Epodoc``; not
+            ``Original``.
+        :param endpoint: One of ``biblio``, ``equivalents``, ``full-cycle``,
+            ``abstract``, ``claims``, ``description``, ``fulltext``, or
+            ``images``.
+        :param constituents: Optional constituents such as ``biblio``,
+            ``abstract``, ``images``, or ``full-cycle``. Applies to ``biblio``
+            and ``equivalents``.
+        :returns: The OPS response.
         """
         if endpoint is None:
             endpoint = "biblio"
@@ -288,9 +234,14 @@ class Client(object):
         range_end: int = 25,
         constituents: Optional[List[str]] = None,
     ) -> requests.Response:
-        """
-        Performs a bibliographic search ussing common query language (CQL) to retrieve the data.
-        Possible constituents: "abstract", "biblio" and/or "full-cycle".
+        """Search published patent data using CQL.
+
+        :param cql: Common Query Language query string.
+        :param range_begin: First result number.
+        :param range_end: Last result number.
+        :param constituents: Optional list of ``abstract``, ``biblio``, and/or
+            ``full-cycle``.
+        :returns: The OPS response.
         """
         self.validate.cql(cql)
         range_begin, range_end = self.validate.search_range(
@@ -316,17 +267,14 @@ class Client(object):
         input: Epodoc,
         constituents: Optional[List[str]] = None,
     ) -> requests.Response:
-        """
-        Provides the interface for the European Patent Register online service for retrieving all
-        the publicly available information on published European patent applications and
-        international PCT applications designating the EPO as they pass through the grant procedure.
+        """Retrieve European Patent Register data for a document.
 
-        Possible constituents: "biblio", "events", "procedural-steps" or "upp".
-
-        Notes:
-        1) Only the Epodoc input format is supported
-        2) the default behaviour of the register retrieval is biblio, so you don't have to add the
-           biblio constituent if you want to retrieve only bibliographic data.
+        :param reference_type: One of ``publication``, ``application``, or
+            ``priority``.
+        :param input: Document number as ``Epodoc``.
+        :param constituents: Optional list of ``biblio``, ``events``,
+            ``procedural-steps``, or ``upp``. Defaults to ``biblio``.
+        :returns: The OPS response.
         """
         self.validate.reference_type(reference_type)
         self.validate.register_input(input)
@@ -344,14 +292,12 @@ class Client(object):
     def register_search(
         self, cql: str, range_begin: int = 1, range_end: int = 25
     ) -> requests.Response:
-        """
-        Use this service to find specific register data
-        that is part of the public aspect of the patent lifecycle.
+        """Search European Patent Register data using CQL.
 
-        Example:
-            >>> response = client.register_search(cql="pa=IBM", range_begin=1, range_end=25)
-            >>> print(response.text)
-
+        :param cql: Common Query Language query string.
+        :param range_begin: First result number.
+        :param range_end: Last result number.
+        :returns: The OPS response.
         """
         self.validate.cql(cql)
         range_begin, range_end = self.validate.search_range(
@@ -365,6 +311,7 @@ class Client(object):
 
     @property
     def access_token(self):
+        """Return a valid access token, acquiring it when needed."""
         # TODO: Custom auth handler plugin to requests?
         if (not self._access_token) or (
             self._access_token and self._access_token.is_expired
@@ -424,7 +371,13 @@ class Client(object):
         return self._check_for_rejection(response)
 
     def _make_request(
-        self, url, data, extra_headers=None, params=None, use_get=False
+        self,
+        url,
+        data,
+        extra_headers=None,
+        params=None,
+        use_get=False,
+        is_retry=False,
     ):
         token = "Bearer {0}".format(self.access_token.token)
         headers = {
@@ -440,7 +393,16 @@ class Client(object):
         response = request_method(
             url, data=data, headers=headers, params=params
         )
-        response = self._check_for_expired_token(response)
+        if not is_retry and self._is_token_expired(response):
+            self._acquire_token()
+            return self._make_request(
+                url,
+                data,
+                extra_headers,
+                params=params,
+                use_get=use_get,
+                is_retry=True,
+            )
         response = self._check_for_rejection(response)
         if self.raise_for_status:
             response.raise_for_status()
@@ -507,15 +469,10 @@ class Client(object):
             params=params,
         )
 
-    def _check_for_expired_token(self, response):
+    def _is_token_expired(self, response):
         if response.status_code != requests.codes.bad:
-            return response
+            return False
 
         # FIXME: S314 Using `xml` to parse untrusted data is known to be vulnerable to XML attacks; use `defusedxml` equivalents
         message = ET.fromstring(response.content)  # noqa: S314
-        if message.findtext("message") == "invalid_access_token":
-            self._acquire_token()
-            response = self._make_request(
-                response.request.url, response.request.body
-            )
-        return response
+        return message.findtext("message") == "invalid_access_token"

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+"""SQLite storage backend for throttle history."""
 
 from __future__ import division
 
@@ -11,26 +12,29 @@ from itertools import cycle
 
 from dateutil.parser import parse
 
-from ....utils import makedirs, now
+from ....utils import default_state_dir, makedirs, now
 from .storage import Storage
 
 log = logging.getLogger(__name__)
 
 
 def convert_timestamp(ts):
+    """Parse an SQLite timestamp value."""
     return parse(ts)
 
 
 sqlite3.register_converter("timestamp", convert_timestamp)
 
-# FIXME: S108 Probable insecure usage of temporary file or directory: "/var/tmp/python-epo-ops-client/cache.dbm"
-DEFAULT_DB_PATH = "/var/tmp/python-epo-ops-client/throttle_history.db"  # noqa: S108
+DEFAULT_DB_PATH = os.path.join(default_state_dir(), "throttle_history.db")
 
 
 class SQLite(Storage):
+    """Store throttle history in a SQLite database."""
+
     SERVICES = ("images", "inpadoc", "other", "retrieval", "search")
 
     def __init__(self, db_path=DEFAULT_DB_PATH):
+        """Open or create the throttle history database at ``db_path``."""
         self.db_path = db_path
         makedirs(os.path.dirname(db_path))
 
@@ -49,6 +53,7 @@ class SQLite(Storage):
         self.prepare()
 
     def service_columns(self, include_type=False):
+        """Return throttle history column names, optionally with types."""
         columns = []
         for service in self.SERVICES:
             columns.extend(
@@ -67,6 +72,7 @@ class SQLite(Storage):
         return columns
 
     def prepare(self):
+        """Create the throttle history table if it does not exist."""
         sql = """\
         CREATE TABLE throttle_history(
             timestamp timestamp primary key,
@@ -82,6 +88,7 @@ class SQLite(Storage):
             pass
 
     def prune(self):
+        """Delete throttle history entries older than one minute."""
         sql = """\
         DELETE FROM throttle_history
         WHERE timestamp < datetime('now', '-1 minute')
@@ -90,6 +97,7 @@ class SQLite(Storage):
             self.db.execute(sql)
 
     def parse_throttle(self, throttle):
+        """Parse an ``X-Throttling-Control`` header into a status mapping."""
         re_str = r"{0}=(\w+):(\d+)"
         status = {"services": {}}
         status["system_status"] = re.search("^(\\w+) \\(", throttle).group(1)
@@ -102,6 +110,7 @@ class SQLite(Storage):
         return status
 
     def convert(self, status, retry):
+        """Convert parsed throttle status into an insert SQL statement and values."""
         sql = (
             "INSERT INTO throttle_history(timestamp, system_status, {0}) VALUES ({1})"
         ).format(", ".join(self.service_columns()), ", ".join(["?"] * 17))
@@ -116,8 +125,7 @@ class SQLite(Storage):
         return sql, values
 
     def delay_for(self, service):
-        "This method is a public interface for a throttle storage class"
-
+        """Return the delay in seconds before requesting ``service``."""
         _now = now()
         limit = "{0}_limit".format(service)
         self.prune()
@@ -144,8 +152,7 @@ class SQLite(Storage):
             return ts / 10**6
 
     def update(self, headers):
-        "This method is a public interface for a throttle storage class"
-
+        """Record throttling headers in the history database."""
         self.prune()
         if "x-throttling-control" not in headers:
             return

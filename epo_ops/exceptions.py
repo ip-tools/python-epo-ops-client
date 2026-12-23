@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+"""Exceptions raised by the OPS client."""
 
 import logging
 
@@ -9,15 +10,15 @@ log = logging.getLogger(__name__)
 
 # Query errors
 class InvalidInput(ValueError):
-    """User supplied input that is not supported by the requested service."""
+    """Raised when input is not supported by the requested service."""
 
 
 class InvalidDate(InvalidInput):
-    """User used an invalid date."""
+    """Raised when a date is not a valid ``YYYYMMDD`` value."""
 
 
 class MissingRequiredValue(InvalidInput):
-    """User did not supply a required value."""
+    """Raised when a required value is missing."""
 
 
 class InvalidReferenceType(InvalidInput):
@@ -38,17 +39,17 @@ class InvalidRange(InvalidInput):
 
 # Number service error
 class InvalidNumberConversion(InvalidInput):
-    """Invalid number conversion request."""
+    """Raised for an unsupported patent number conversion."""
 
 
 # OPS quota errors
 class IndividualQuotaPerHourExceeded(HTTPError):
-    """Quota per hour (approx 450MB) exceeded."""
+    """Raised when the OPS individual hourly quota is exceeded."""
 
 
 class RegisteredQuotaPerWeekExceeded(HTTPError):
-    """Quota per week (2.5GB) exceeded."""
+    """Raised when the OPS registered weekly quota is exceeded."""
 
 
 class ThrottlingControlQuotaExceeded(HTTPError):
-    """OPS throttling control rejected the request; back off and retry."""
+    """Raised when OPS rejects a request due to throttling control."""

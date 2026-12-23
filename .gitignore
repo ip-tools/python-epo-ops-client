@@ -49,3 +49,4 @@ tests/throttle/sample
 
 # Documentation
 docs/_build
+docs/apidocs

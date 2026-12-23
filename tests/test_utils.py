@@ -1,7 +1,25 @@
+from platformdirs import user_cache_dir, user_state_dir
 from pytest import raises
 
 from epo_ops.exceptions import InvalidDate
-from epo_ops.utils import quote, validate_date
+from epo_ops.utils import (
+    default_cache_dir,
+    default_state_dir,
+    quote,
+    validate_date,
+)
+
+
+def test_default_state_dir():
+    assert default_state_dir() == user_state_dir(
+        "python-epo-ops-client", appauthor=False
+    )
+
+
+def test_default_cache_dir():
+    assert default_cache_dir() == user_cache_dir(
+        "python-epo-ops-client", appauthor=False
+    )
 
 
 def test_encoding():

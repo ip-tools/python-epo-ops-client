@@ -1,0 +1,131 @@
+# Check what only live OPS can prove. Pull requests replay recordings instead.
+# How to handle a failure: docs/contribute/live-canary.md
+name: Live canary
+
+on:
+  schedule:
+    # A weekday inside 19:00-07:00 GMT, when EPO asks robots to run.
+    - cron: '17 2 * * 3'
+
+  workflow_dispatch:
+    inputs:
+      full-suite:
+        description: >-
+          Run the full test suite live, not only the live canary tests
+        type: boolean
+        default: false
+
+# All runs share one OPS quota.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+
+  canary:
+    if: github.repository == 'ip-tools/python-epo-ops-client'
+    name: Run tests against live OPS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      outcome: ${{ steps.tests.outputs.outcome }}
+
+    steps:
+
+    - name: Acquire sources
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.15'
+        cache: 'pip'
+        cache-dependency-path: 'pyproject.toml'
+
+    - name: Setup project
+      run: make install-develop
+
+    - name: Run tests
+      id: tests
+      shell: bash
+      env:
+        OPS_KEY: ${{ secrets.OPS_API_CONSUMER_KEY }}
+        OPS_SECRET: ${{ secrets.OPS_API_CONSUMER_SECRET }}
+        SELECTION: ${{ !inputs.full-suite && 'live_canary' || '' }}
+      run: |
+        # The log is public. Plain asserts keep OPS data out of it. Short
+        # tracebacks keep out the Authorization header, which pytest otherwise
+        # prints after a network error. Don't add --showlocals or --full-trace.
+        run_tests() {
+          pytest --disable-recording --assert=plain --tb=short \
+            -m "$SELECTION" "$@"
+        }
+
+        # tests/helpers/ops_report.py exits with 75 when OPS throttling caused
+        # every failure.
+        status=0
+        run_tests || status=$?
+        if [ "$status" -eq 75 ]; then
+          echo "::notice::OPS blocked the run." \
+            "Retrying the blocked tests in 10 minutes."
+          sleep 600
+          status=0
+          run_tests --last-failed || status=$?
+        fi
+
+        case "$status" in
+          0) outcome=passed ;;
+          75) outcome=inconclusive ;;
+          *) outcome=failed ;;
+        esac
+        echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
+
+    # The report job of the next scheduled run looks for this step by its name.
+    - name: Mark run as inconclusive
+      if: steps.tests.outputs.outcome == 'inconclusive'
+      run: >-
+        echo "::warning::Inconclusive.
+        OPS blocked the run twice, so it proves nothing."
+
+    # A manual run has no other report, so it must not look like a pass.
+    - name: Fail unless the tests passed
+      if: >-
+        steps.tests.outputs.outcome == 'failed' ||
+        (steps.tests.outputs.outcome == 'inconclusive' &&
+        github.event_name == 'workflow_dispatch')
+      run: exit 1
+
+  report:
+    needs: canary
+    # A missing outcome means that the canary job broke, which counts as failed.
+    if: >-
+      !cancelled() && github.event_name == 'schedule' &&
+      github.repository == 'ip-tools/python-epo-ops-client'
+    name: Report to the tracked issue
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+
+    steps:
+
+    - name: Acquire sources
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+
+    - name: Report outcome
+      env:
+        GH_TOKEN: ${{ github.token }}
+        OUTCOME: ${{ needs.canary.outputs.outcome || 'failed' }}
+        RUN_URL: "${{ github.server_url }}/${{ github.repository }}\
+          /actions/runs/${{ github.run_id }}"
+      run: .github/scripts/report-live-canary.sh

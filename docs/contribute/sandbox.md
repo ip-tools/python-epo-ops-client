@@ -33,28 +33,12 @@ submit changes in a pull request, see the {ref}`contributing guidelines
 
 ### OPS account setup
 
-Running the software tests requires a working OPS account.
+You need an OPS account only to call live OPS, which means to record a test or to
+run tests live. Other test runs work without one.
 
 1. [Sign up for an OPS user login with EPO][ops registration].
 2. Create an app in the OPS Console, which provides a corresponding pair of
    authentication credentials: the OPS application key and its secret.
-
-### Prerequisites
-
-Before running the software tests, define the `OPS_KEY` and `OPS_SECRET`
-environment variables.
-
-You can define them interactively using `export VARNAME=VALUE`, or store them
-in an `.env` file in the directory you run the tests from. See `example.env`
-for a blueprint.
-
-```shell
-export OPS_KEY=NKdGMmedZBGLRxTrUwCZMQCYp7Ak5a0u
-export OPS_SECRET=v3vARPu7DFPEDB8i
-```
-
-_Note that the OPS credentials shown here have been invalidated for
-demonstration purposes._
 
 ### Basics
 
@@ -62,8 +46,9 @@ demonstration purposes._
 make check
 ```
 
-The software tests need a working internet connection to access the OPS
-service.
+The software tests replay recorded OPS responses. They need no OPS account and
+no internet connection, and they never call OPS, even when you have defined OPS
+credentials.
 
 ### Advanced usage
 
@@ -85,4 +70,128 @@ pytest -k api
 
 See {ref}`Release <release>` for the release checklist.
 
+### Recorded OPS responses
+
+Tests that use the `default_client` fixture replay OPS responses from a
+recording file. The tools are [pytest-recording] and [VCR.py], and
+`make install-develop` installs both.
+
+#### Define OPS credentials
+
+Before you call live OPS, define the `OPS_KEY` and `OPS_SECRET` environment
+variables.
+
+You can define them interactively using `export VARNAME=VALUE`, or store them
+in an `.env` file at the root of the repository. See `example.env` for a
+blueprint.
+
+```shell
+export OPS_KEY=NKdGMmedZBGLRxTrUwCZMQCYp7Ak5a0u
+export OPS_SECRET=v3vARPu7DFPEDB8i
+```
+
+_Note that the OPS credentials shown here have been invalidated for
+demonstration purposes._
+
+#### Record a test
+
+No OPS account? Open the pull request without the recording file. Its test
+fails until a maintainer records the file and pushes it.
+
+1. Mark the test with `@pytest.mark.vcr`, and use the `default_client` fixture.
+
+2. Define your OPS credentials, then record that one test. This calls live OPS
+   and counts against your quota.
+
+   ```shell
+   make record T=tests/test_api.py::test_family
+   ```
+
+   The recording file lands in `tests/cassettes/<module>/<test>.yaml`, and
+   replaces an existing one. `T` takes any pytest selection.
+
+3. Check the recording file against the rules:
+
+   ```shell
+   pytest tests/test_recording.py
+   ```
+
+4. Read the file before you commit it. This repository is public.
+
+A request that is missing from the recording file fails the test instead of
+calling OPS.
+
+#### Record a test again
+
+Record a test again only for one of these reasons:
+
+- The request that the test sends has changed.
+- A keep list in `tests/helpers/recording.py` has changed for the service.
+- OPS has changed. Then record every test of that service again.
+
+Recording files do not expire.
+
+#### Run tests against live OPS
+
+```shell
+make test-live
+```
+
+This runs the tests marked `live_canary`: the ones that check what only live OPS
+can prove. They send about 33 requests and count against your quota. To run
+another selection live, pass the flag yourself:
+
+```shell
+pytest --disable-recording tests/test_api.py::test_family
+```
+
+CI runs the same tests once a week. See {ref}`Live canary <live-canary>`.
+
+#### What a recording file keeps
+
+The rules in `tests/helpers/recording.py` run before anything is written to
+disk:
+
+- **Credentials:** the `Authorization` and `Cookie` request headers are dropped,
+  and the access token is redacted.
+- **Response headers:** only those that the client or the tests read remain. OPS
+  also sends your IP address, cookies, and your quota use.
+- **Throttle status:** a fixed calm status replaces the real one, so a replayed
+  test does not wait. Tests of the throttler make up their own limits.
+- **XML bodies:** only the elements and attributes that the tests check remain,
+  because the [OPS terms do not allow publishing OPS data][trimming decision].
+- **Images:** a tiny placeholder replaces the image.
+- **OPS error bodies:** these stay whole. A failed login is never recorded,
+  because its body may hold your consumer key and email address.
+
+The test itself still sees the full response while it records. If it passes then
+but fails on replay, it probably checks something the rules removed.
+
+#### When recording fails
+
+Read the output of a failed recording run before you paste it into an issue or
+pull request. A failed assertion can still print untrimmed OPS data.
+
+The `vcrpy` log is silenced and tracebacks are short, because both can show your
+credentials. The options `--showlocals` (`-l`), `--full-trace` and `--tb=long`
+print them again, so never share output from a run that used one.
+
+- **`No keep list for <URL>`:** the test calls a service without a rule. Add the
+  service to `KEEP_LISTS` in `tests/helpers/recording.py`, with the elements and
+  attributes the test checks. A more specific path goes before a general one.
+- **`Only XML bodies can be trimmed`:** the test asks for another format, such as
+  `Client(accept_type="json")`. The recording rules trim only XML. Stub the
+  response with `responses` instead.
+- **`Will not record a failed login`:** OPS rejected your credentials or blocked
+  your account. Check `OPS_KEY` and `OPS_SECRET`, then record the test again.
+- **`failed login`:** the file holds a rejected login. Delete the file, then
+  record the test again.
+- **`Authorization header` or `Cookie header`:** the file holds a request header
+  that may contain credentials. Delete the file, then record the test again.
+- **`untrimmed body` or `untrimmed headers`:** the file was edited by hand, or a
+  keep list changed after the recording. Record the test again.
+
 [ops registration]: https://developers.epo.org/user/register
+[pytest-recording]: https://github.com/kiwicom/pytest-recording
+[trimming decision]: https://github.com/ip-tools/python-epo-ops-client/issues/204
+[vcr.py]: https://vcrpy.readthedocs.io/

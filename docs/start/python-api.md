@@ -115,4 +115,5 @@ client = epo_ops.Client(
 
 See {ref}`Middlewares <middlewares>` for the caching, throttling, and custom
 middleware contract. For complete code samples covering every service method,
-see {ref}`Client method examples <api-examples>`.
+see {ref}`Client method examples <api-examples>`. The [generated API
+reference](../apidocs/index.rst) documents every module, class, and method.
