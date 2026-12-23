@@ -2,7 +2,11 @@ import pytest
 
 from .helpers import mkcache, mksqlite, mkthrottler
 from .helpers.ops_report import pytest_runtest_makereport  # noqa: F401
-from .helpers.recording import pytest_recording_configure, vcr_config  # noqa: F401
+from .helpers.recording import (  # noqa: F401
+    is_live_run,
+    pytest_recording_configure,
+    vcr_config,
+)
 from .secrets import load_ops_credentials
 
 
@@ -58,9 +62,3 @@ def offline_cached_client(request):
         "secret",
         middlewares=[mkcache(request), mkthrottler(request)],
     )
-
-
-def is_live_run(config):
-    """Tell whether tests call live OPS, to check it or to record it."""
-    record_mode = config.getoption("--record-mode") or "none"
-    return config.getoption("--disable-recording") or record_mode != "none"

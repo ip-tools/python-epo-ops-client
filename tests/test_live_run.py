@@ -6,7 +6,7 @@ import pytest
 import requests
 
 from . import secrets
-from .conftest import is_live_run
+from .helpers.recording import is_live_run
 
 
 @pytest.fixture

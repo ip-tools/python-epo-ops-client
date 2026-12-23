@@ -98,6 +98,12 @@ def pytest_recording_configure(vcr):
     vcr.register_matcher("ops_headers", match_ops_headers)
 
 
+def is_live_run(config):
+    """Tell whether tests call live OPS, to check it or to record it."""
+    record_mode = config.getoption("--record-mode") or "none"
+    return config.getoption("--disable-recording") or record_mode != "none"
+
+
 def match_ops_headers(request, recorded):
     """Tell apart requests that differ only in their range or media type."""
     for name in ("X-OPS-Range", "Range", "Accept"):
