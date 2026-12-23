@@ -19,6 +19,9 @@ and this project adheres to
   [#149](https://github.com/ip-tools/python-epo-ops-client/discussions/149),
   [#110](https://github.com/ip-tools/python-epo-ops-client/discussions/110),
   and [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57).
+- Added the European Ring logo as the documentation sidebar icon, OpenGraph
+  preview banner, and favicon. See
+  [#239](https://github.com/ip-tools/python-epo-ops-client/issues/239).
 
 ### Changed
 
