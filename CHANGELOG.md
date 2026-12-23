@@ -74,12 +74,27 @@ and this project adheres to
   `Dogpile` to use another location. See
   [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57) and
   [#226](https://github.com/ip-tools/python-epo-ops-client/issues/226).
+- Raised the minimum supported `dogpile.cache` version to 1.1 so cache regions
+  expose their serializer setting.
 
 ### Fixed
 
 - Fixed the retry after an expired access token. It dropped the search range
   and the image format, and sent `family` requests as POST instead of GET.
   The client now retries once, instead of without a limit.
+- Fixed the Throttler: the SQLite storage keeps a black-status record until
+  its `Retry-After` interval ends, instead of pruning it after one minute, so
+  later requests and processes wait out OPS blocks longer than one minute.
+  Before a wait longer than 60 seconds, it logs a warning. Thanks, @dbolser.
+- Fixed the Dogpile cache middleware: cached responses no longer carry the
+  `Authorization` header with the OPS access token, and the cache key includes
+  the HTTP method. Delete cache files written by earlier versions to drop
+  stored tokens; see the
+  [middleware documentation](https://python-epo-ops-client.readthedocs.io/concept/middlewares.html#dogpile-cache)
+  for default cache paths. Thanks, @dbolser.
+- Fixed a `DeprecationWarning` on Python 3.12 and later when the `SQLite`
+  throttle storage saves a timestamp. Existing databases stay readable. See
+  [#253](https://github.com/ip-tools/python-epo-ops-client/issues/253).
 
 ## [4.5.0] - 2026-12-22
 

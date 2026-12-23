@@ -23,6 +23,12 @@ def convert_timestamp(ts):
     return parse(ts)
 
 
+def format_timestamp(dt):
+    """Format a datetime as an SQLite timestamp value."""
+    # Same text as the built-in datetime adapter, deprecated in Python 3.12.
+    return dt.isoformat(" ")
+
+
 sqlite3.register_converter("timestamp", convert_timestamp)
 
 DEFAULT_DB_PATH = os.path.join(default_state_dir(), "throttle_history.db")
@@ -87,12 +93,26 @@ class SQLite(Storage):
         except sqlite3.OperationalError:
             pass
 
+    def _block_end_sql(self, *services):
+        """SQL expression for the Julian day when the longest black-status
+        block of the given services, by default all, ends in a snapshot."""
+        services = services or self.SERVICES
+        retries = ", ".join(
+            "IFNULL({0}_retry_after, 0)".format(s) for s in services
+        )
+        if len(services) > 1:
+            # Scalar MAX() needs two or more arguments; one makes it aggregate.
+            retries = "MAX({0})".format(retries)
+        return "julianday(timestamp) + {0} / 86400000.0".format(retries)
+
     def prune(self):
-        """Delete throttle history entries older than one minute."""
+        """Delete snapshots older than the one-minute window, keeping those
+        whose black-status block, given by Retry-After, has not ended."""
         sql = """\
         DELETE FROM throttle_history
         WHERE timestamp < datetime('now', '-1 minute')
-        """
+        AND {0} < julianday('now')
+        """.format(self._block_end_sql())
         with self.db:
             self.db.execute(sql)
 
@@ -114,7 +134,7 @@ class SQLite(Storage):
         sql = (
             "INSERT INTO throttle_history(timestamp, system_status, {0}) VALUES ({1})"
         ).format(", ".join(self.service_columns()), ", ".join(["?"] * 17))
-        values = [now(), status["system_status"]]
+        values = [format_timestamp(now()), status["system_status"]]
         for service in self.SERVICES:
             service_status = status["services"][service]["status"]
             service_limit = status["services"][service]["limit"]
@@ -129,9 +149,19 @@ class SQLite(Storage):
         _now = now()
         limit = "{0}_limit".format(service)
         self.prune()
-        sql = ("SELECT * FROM throttle_history ORDER BY {0} limit 1").format(
-            limit
-        )
+        # A black snapshot counts only while this service's own block lasts,
+        # also beyond the one-minute window, where another service's block may
+        # keep the row; other snapshots count within the window. Lowest limit
+        # first; among black snapshots, the latest-ending block. An active block
+        # thus outranks a newer green status: OPS servers do not share throttle
+        # state, so that status does not prove that the block has ended.
+        block_end = self._block_end_sql(service)
+        sql = """\
+        SELECT * FROM throttle_history
+        WHERE ({0} > 0 AND timestamp >= datetime('now', '-1 minute'))
+        OR {1} >= julianday('now')
+        ORDER BY {0}, {1} DESC limit 1
+        """.format(limit, block_end)
         with self.db:
             r = self.db.execute(sql).fetchone()
 

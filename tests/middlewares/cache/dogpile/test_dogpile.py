@@ -3,6 +3,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 import responses
+from dogpile.cache import make_region
 from platformdirs import user_cache_dir
 
 import epo_ops
@@ -161,3 +162,88 @@ def test_client_image_pages_and_formats_are_cached_separately(module_cache):
         )
     # The second round is served from the cache.
     assert len(responses.calls) == 1 + 3
+
+
+@responses.activate
+def test_cached_response_carries_no_credentials(module_cache):
+    responses.add(
+        responses.POST,
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        json={"access_token": "foo", "expires_in": 42},
+    )
+    responses.add(
+        responses.POST,
+        "https://ops.epo.org/3.2/rest-services/published-data/publication/epodoc/biblio",
+        body="biblio",
+    )
+    client = Client("key", "secret", middlewares=[module_cache])
+
+    live = client.published_data("publication", Epodoc("EP2000000"))
+    cached = client.published_data("publication", Epodoc("EP2000000"))
+
+    assert len(responses.calls) == 1 + 1
+    # The caller still sees the request as sent; the cache stores none of it.
+    assert live.request.headers["Authorization"] == "Bearer foo"
+    assert "Authorization" not in cached.request.headers
+    assert cached.text == live.text == "biblio"
+
+
+@responses.activate
+def test_streaming_response_keeps_live_content(module_cache):
+    url = "https://ops.epo.org/3.2/rest-services/stream"
+    responses.add(responses.GET, url, body=b"payload")
+    request = Request([module_cache])
+
+    live = request.get(url, stream=True)
+    cached = request.get(url, stream=True)
+    assert len(responses.calls) == 1
+
+    assert live.content == b"payload"
+    assert cached.content == b"payload"
+
+
+@responses.activate
+def test_streaming_response_stays_unread_for_memory_cache():
+    region = make_region().configure("dogpile.cache.memory")
+    url = "https://ops.epo.org/3.2/rest-services/stream-memory"
+    responses.add(responses.GET, url, body=b"payload")
+    request = Request([Dogpile(region)])
+
+    response = request.get(url, stream=True)
+
+    assert response.raw.read() == b"payload"
+
+
+@responses.activate
+def test_get_and_post_requests_are_cached_separately(module_cache):
+    url = "https://ops.epo.org/3.2/rest-services/x"
+    responses.add(responses.GET, url, body="get")
+    responses.add(responses.POST, url, body="post")
+    request = Request([module_cache])
+
+    for _ in range(2):
+        assert request.get(url).text == "get"
+        assert request.post(url).text == "post"
+    # The second round is served from the cache.
+    assert len(responses.calls) == 2
+
+
+@responses.activate
+def test_generate_key_override_keeps_working(module_cache):
+    class Cache(Dogpile):
+        def generate_key(self, url, data, **kwargs):
+            return "custom"
+
+    url = "https://ops.epo.org/3.2/rest-services/y"
+    other_url = "https://ops.epo.org/3.2/rest-services/z"
+    responses.add(responses.GET, url, body="get")
+    responses.add(responses.GET, other_url, body="other")
+    responses.add(responses.POST, url, body="post")
+    request = Request([Cache(module_cache.region)])
+
+    assert request.get(url).text == "get"
+    # The override gives both URLs one key, so this is served from the cache.
+    assert request.get(other_url).text == "get"
+    # The method still separates entries that share an overridden key.
+    assert request.post(url).text == "post"
+    assert len(responses.calls) == 2
