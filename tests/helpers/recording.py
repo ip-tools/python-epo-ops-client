@@ -166,14 +166,17 @@ def find_violations(path):
 
 
 def _is_login(uri):
+    """Tell whether the URI is the OPS login, which returns a token."""
     return uri.endswith("/auth/accesstoken")
 
 
 def _is_failed_login(uri, response):
+    """Tell whether OPS refused a login."""
     return _is_login(uri) and response["status"]["code"] >= 400
 
 
 def _trim_body(uri, body, content_type):
+    """Trim a body by its service, or raise `ValueError` without a rule for it."""
     if _is_login(uri):
         return _trim_token(body)
     if "/rest-services/published-data/images" in uri:
@@ -191,6 +194,7 @@ def _trim_body(uri, body, content_type):
 
 
 def _trim_token(body):
+    """Cut a login body down to the expiry time and a redacted token."""
     # OPS also returns the consumer key and the developer's email address.
     # Keep only the two fields that the client reads.
     expires_in = json.loads(body)["expires_in"]
@@ -199,6 +203,7 @@ def _trim_token(body):
 
 
 def _keep_list(uri):
+    """Return the keep list for the URI's service, or raise `ValueError`."""
     for service, keep in KEEP_LISTS:
         if re.search("/rest-services/{0}(/|$)".format(service), uri):
             return keep
@@ -206,6 +211,7 @@ def _keep_list(uri):
 
 
 def _trim_xml(body, keep):
+    """Cut an XML body down to the elements and attributes in `keep`."""
     # Unlike ElementTree, minidom preserves the namespace prefixes, which the
     # tests check. The input comes from OPS or from a reviewed recording file.
     root = minidom.parseString(body).documentElement  # noqa: S318
