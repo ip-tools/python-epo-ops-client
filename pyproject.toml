@@ -178,8 +178,9 @@ lint.mccabe.max-complexity = 7
 [tool.pytest]
 ini_options.minversion = "2.0"
 ini_options.testpaths = [ "tests" ]
+# A long traceback prints function arguments, which can hold OPS credentials.
 ini_options.addopts = """
-  -rsfEX -p pytester --strict-markers --verbosity=3
+  -rsfEX -p pytester --strict-markers --verbosity=3 --tb=short
   --cov=epo_ops --cov-report=term-missing --cov-report=xml
   """
 ini_options.markers = []

@@ -141,8 +141,11 @@ but fails on replay, it probably checks something the rules removed.
 #### When recording fails
 
 Read the output of a failed recording run before you paste it into an issue or
-pull request. The `vcrpy` log is silenced because it shows your credentials,
-but a failed assertion can still print untrimmed OPS data.
+pull request. A failed assertion can still print untrimmed OPS data.
+
+The `vcrpy` log is silenced and tracebacks are short, because both can show your
+credentials. The options `--showlocals` (`-l`), `--full-trace` and `--tb=long`
+print them again, so never share output from a run that used one.
 
 - **`No keep list for <URL>`:** the test calls a service without a rule. Add the
   service to `KEEP_LISTS` in `tests/helpers/recording.py`, with the elements and
