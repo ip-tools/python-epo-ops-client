@@ -85,4 +85,85 @@ pytest -k api
 
 See {ref}`Release <release>` for the release checklist.
 
+### Recorded OPS responses
+
+A test can replay OPS responses from a recording file instead of calling OPS.
+The tools are [pytest-recording] and [VCR.py], and `make install-develop`
+installs both. No test in the suite uses a recording file yet:
+[issue #210][replay migration] tracks the move.
+
+#### Record a test
+
+1. Mark the test with `@pytest.mark.vcr`.
+
+2. Define `OPS_KEY` and `OPS_SECRET`, then record that one test. This calls live
+   OPS and counts against your quota.
+
+   ```shell
+   pytest --record-mode=rewrite tests/test_api.py::test_family
+   ```
+
+   The recording file lands in `tests/cassettes/<module>/<test>.yaml`.
+   `rewrite` replaces an existing file.
+
+3. Check the recording file against the rules:
+
+   ```shell
+   pytest tests/test_recording.py
+   ```
+
+4. Read the file before you commit it. This repository is public.
+
+Without `--record-mode`, a marked test replays its recording file. A request
+that is missing from the file fails the test instead of calling OPS.
+
+Tests that use `default_client` still skip without OPS credentials, even when
+they have a recording file. That changes when the suite moves to replay.
+
+#### What a recording file keeps
+
+The rules in `tests/helpers/recording.py` run before anything is written to
+disk:
+
+- **Credentials:** the `Authorization` header is dropped, and the access token
+  is redacted.
+- **Response headers:** only those that the client or the tests read remain. OPS
+  also sends your IP address, cookies, and your quota use.
+- **XML bodies:** only the elements and attributes that the tests check remain,
+  because the [OPS terms do not allow publishing OPS data][trimming decision].
+- **Images:** a tiny placeholder replaces the image.
+- **OPS error bodies:** these stay whole. A failed login is never recorded,
+  because its body may hold your consumer key and email address.
+
+The test itself still sees the full response while it records. If it passes then
+but fails on replay, it probably checks something the rules removed.
+
+#### When recording fails
+
+Read the output of a failed recording run before you paste it into an issue or
+pull request. A failed assertion can still print untrimmed OPS data.
+
+The `vcrpy` log is silenced and tracebacks are short, because both can show your
+credentials. The options `--showlocals` (`-l`), `--full-trace` and `--tb=long`
+print them again, so never share output from a run that used one.
+
+- **`No keep list for <URL>`:** the test calls a service without a rule. Add the
+  service to `KEEP_LISTS` in `tests/helpers/recording.py`, with the elements and
+  attributes the test checks. A more specific path goes before a general one.
+- **`Only XML bodies can be trimmed`:** the test asks for another format, such as
+  `Client(accept_type="json")`. The recording rules trim only XML. Stub the
+  response with `responses` instead.
+- **`Will not record a failed login`:** OPS rejected your credentials or blocked
+  your account. Check `OPS_KEY` and `OPS_SECRET`, then record the test again.
+- **`failed login`:** the file holds a rejected login. Delete the file, then
+  record the test again.
+- **`untrimmed body` or `untrimmed headers`:** the file was edited by hand, or a
+  keep list changed after the recording. Record the test again.
+- **`black throttle status`:** OPS was blocking requests during the recording.
+  Wait for the block to end, then record the test again.
+
 [ops registration]: https://developers.epo.org/user/register
+[pytest-recording]: https://github.com/kiwicom/pytest-recording
+[replay migration]: https://github.com/ip-tools/python-epo-ops-client/issues/210
+[trimming decision]: https://github.com/ip-tools/python-epo-ops-client/issues/204
+[vcr.py]: https://vcrpy.readthedocs.io/
