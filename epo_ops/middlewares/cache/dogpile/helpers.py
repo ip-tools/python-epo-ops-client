@@ -60,15 +60,30 @@ def _copy_response(response):
     return clean
 
 
+def _without_credentials_request(request):
+    """Return a copy of a prepared request without credential headers."""
+    clean = request.copy()
+    for header in CREDENTIAL_HEADERS:
+        clean.headers.pop(header, None)
+    return clean
+
+
 def _strip_credentials(response):
     """Return a copy of a single response without credential headers and
     without history."""
+    # Read an unread stream before copying. Pickling the copy shares raw with
+    # the original and would otherwise drain the live response.
+    if getattr(response, "_content", None) is False and not getattr(
+        response, "_content_consumed", True
+    ):
+        _ = response.content
     # copy.copy() uses Response.__getstate__, which consumes the content and
     # drops raw because pickled responses cannot keep it.
     clean = _copy_response(response)
-    clean.request = response.request.copy()
-    for header in CREDENTIAL_HEADERS:
-        clean.request.headers.pop(header, None)
+    clean.request = _without_credentials_request(response.request)
+    next_request = getattr(response, "_next", None)
+    if next_request is not None:
+        clean._next = _without_credentials_request(next_request)
     # Before requests 2.34, a redirect response can be part of its own history.
     clean.history = []
     return clean

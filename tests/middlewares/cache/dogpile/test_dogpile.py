@@ -188,6 +188,19 @@ def test_cached_response_carries_no_credentials(module_cache):
 
 
 @responses.activate
+def test_streaming_response_keeps_live_content(module_cache):
+    url = "https://ops.epo.org/3.2/rest-services/stream"
+    responses.add(responses.GET, url, body=b"payload")
+    request = Request([module_cache])
+
+    live = request.get(url, stream=True)
+    cached = request.get(url, stream=True)
+
+    assert live.content == b"payload"
+    assert cached.content == b"payload"
+
+
+@responses.activate
 def test_get_and_post_requests_are_cached_separately(module_cache):
     url = "https://ops.epo.org/3.2/rest-services/x"
     responses.add(responses.GET, url, body="get")

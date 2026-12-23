@@ -82,6 +82,21 @@ def test_without_credentials_keeps_response_attributes():
     assert clean._content_consumed is False
 
 
+def test_without_credentials_strips_next_request():
+    final = response("https://example.org/final")
+    final._next = requests.Request(
+        "GET",
+        "https://example.org/next",
+        headers={"Authorization": "Bearer foo", "Accept": "x"},
+    ).prepare()
+
+    clean = without_credentials(final)
+
+    assert "Authorization" not in clean._next.headers
+    assert clean._next.headers["Accept"] == "x"
+    assert final._next.headers["Authorization"] == "Bearer foo"
+
+
 def test_without_credentials_handles_self_referential_history():
     # Before requests 2.34, the second and later redirect responses are listed
     # in their own history.
