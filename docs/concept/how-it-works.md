@@ -61,9 +61,11 @@ false, because the rejection check runs before that flag is consulted.
 
 All other non-success responses raise `requests.HTTPError` when
 `raise_for_status` is true. Pass `raise_for_status=False` to inspect the
-response status yourself. For an HTTP 400 response with a non-XML body,
-`_is_token_expired` raises `xml.etree.ElementTree.ParseError` before
-`raise_for_status` is consulted, including when the flag is false.
+response status yourself. When the first attempt gets an HTTP 400 response with
+a non-XML body, `_is_token_expired` raises `xml.etree.ElementTree.ParseError`
+before `raise_for_status` is consulted, including when the flag is false. The
+client does not parse the response to the retry, so that response follows
+`raise_for_status`.
 
 ## Middleware ordering
 
