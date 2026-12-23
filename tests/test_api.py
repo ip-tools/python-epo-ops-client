@@ -143,6 +143,30 @@ def test_self_check_expired_token(clients):
 
 
 @responses.activate
+def test_requests_carry_credentials(offline_client):
+    # Recording files drop the Authorization header, so replay can't check it.
+    responses.post(
+        "https://ops.epo.org/3.2/auth/accesstoken",
+        json={"access_token": "token", "expires_in": 1200},
+    )
+    responses.get(
+        "https://ops.epo.org/3.2/rest-services/family/publication/docdb/"
+        "(EP).(1000000).(A1)",
+    )
+    responses.post(
+        "https://ops.epo.org/3.2/rest-services/published-data/search"
+    )
+
+    offline_client.family("publication", Docdb("1000000", "EP", "A1"))
+    offline_client.published_data_search("applicant=IBM")
+
+    # "a2V5OnNlY3JldA==" is "key:secret" in Base64.
+    assert [
+        call.request.headers["Authorization"] for call in responses.calls
+    ] == ["Basic a2V5OnNlY3JldA==", "Bearer token", "Bearer token"]
+
+
+@responses.activate
 def test_caching(offline_cached_client):
     responses.post(
         "https://ops.epo.org/3.2/auth/accesstoken",
