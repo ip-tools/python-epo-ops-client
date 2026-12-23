@@ -38,6 +38,8 @@ and this project adheres to
   `Dogpile` to use another location. See
   [#57](https://github.com/ip-tools/python-epo-ops-client/discussions/57) and
   [#226](https://github.com/ip-tools/python-epo-ops-client/issues/226).
+- Raised the minimum supported `dogpile.cache` version to 1.1 so cache regions
+  expose their serializer setting.
 
 ### Fixed
 
