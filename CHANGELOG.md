@@ -44,6 +44,9 @@ and this project adheres to
 - Fixed the retry after an expired access token. It dropped the search range
   and the image format, and sent `family` requests as POST instead of GET.
   The client now retries once, instead of without a limit.
+- Fixed a `DeprecationWarning` on Python 3.12 and later when the `SQLite`
+  throttle storage saves a timestamp. Existing databases stay readable. See
+  [#253](https://github.com/ip-tools/python-epo-ops-client/issues/253).
 
 ## [4.5.0] - 2026-12-22
 

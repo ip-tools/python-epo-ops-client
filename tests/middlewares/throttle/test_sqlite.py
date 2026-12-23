@@ -44,7 +44,7 @@ def test_sqlite_timestamp_conversion(storage):
     dt = now()
     sql = "INSERT INTO throttle_history(timestamp) VALUES (?)"
     with storage.db:
-        storage.db.execute(sql, (dt,))
+        storage.db.execute(sql, (dt.isoformat(" "),))
     assert single_col_query(storage, "timestamp") == dt
 
 
@@ -85,6 +85,13 @@ def test_update_with_header(
         if s.status.lower() == "black":
             col = "{0}_retry_after".format(s.service)
             assert single_col_query(storage, col) == retry_after_value
+
+
+# Python 3.12 and later warn when sqlite3 converts a datetime itself.
+@pytest.mark.filterwarnings("error::DeprecationWarning")
+def test_update_avoids_deprecated_date_adapter(storage, header):
+    storage.update(header)
+    assert table_count(storage) == 1
 
 
 def test_delay_no_history(storage):

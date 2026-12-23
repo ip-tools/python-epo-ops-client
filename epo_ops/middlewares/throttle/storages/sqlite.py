@@ -114,7 +114,9 @@ class SQLite(Storage):
         sql = (
             "INSERT INTO throttle_history(timestamp, system_status, {0}) VALUES ({1})"
         ).format(", ".join(self.service_columns()), ", ".join(["?"] * 17))
-        values = [now(), status["system_status"]]
+        # Same text as the built-in datetime adapter, deprecated in Python 3.12.
+        timestamp = now().isoformat(" ")
+        values = [timestamp, status["system_status"]]
         for service in self.SERVICES:
             service_status = status["services"][service]["status"]
             service_limit = status["services"][service]["limit"]

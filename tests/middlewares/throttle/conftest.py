@@ -15,7 +15,7 @@ from .helpers.conftest_helpers import ServiceSnapshot, ThrottleSnapshot
 
 
 def generate_timestamps(deltas):
-    return [now() - timedelta(minutes=d) for d in deltas]
+    return [(now() - timedelta(minutes=d)).isoformat(" ") for d in deltas]
 
 
 def make_throttle_snapshot(system_status, services):
