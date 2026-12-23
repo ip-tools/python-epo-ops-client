@@ -38,7 +38,6 @@ jobs:
     env:
       OS: ${{ matrix.os }}
       PYTHON: ${{ matrix.python-version }}
-      UV_SYSTEM_PYTHON: true
 
     name: Python ${{ matrix.python-version }} on OS ${{ matrix.os }}
     steps:
@@ -55,11 +54,13 @@ jobs:
         architecture: x64
 
     - name: Set up uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.2
       with:
+        activate-environment: true
+        cache-suffix: ${{ matrix.python-version }}
+        enable-cache: true
+        python-version: ${{ matrix.python-version }}
         version: "latest"
-        # The action strips PyPI wheels from its cache, so a cache saves little.
-        enable-cache: false
 
     # Tests need neither the docs nor the develop dependencies.
     - name: Setup project
