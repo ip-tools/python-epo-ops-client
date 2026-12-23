@@ -1,6 +1,8 @@
+from datetime import timedelta
 from itertools import product
 
 import pytest
+from requests.structures import CaseInsensitiveDict
 
 from epo_ops.middlewares.throttle.storages import SQLite
 from epo_ops.utils import now
@@ -107,3 +109,113 @@ def test_delay(throttle_history):
         # We round to account for db operation time
         assert round(storage.delay_for(k), 0) == round(v, 0)
     assert table_count(storage) == 5
+
+
+def black_search_header(retry_ms):
+    services = ", ".join(
+        "{0}=green:1000".format(s) for s in SQLite.SERVICES if s != "search"
+    )
+    control = "busy (search=black:0, {0})".format(services)
+    return CaseInsensitiveDict(
+        {"X-Throttling-Control": control, "Retry-After": retry_ms}
+    )
+
+
+def age_snapshots(storage, minutes, search_retry_after=None):
+    """Backdate all snapshots, or only those with the given search retry."""
+    sql = "UPDATE throttle_history SET timestamp=?"
+    params = [now() - timedelta(minutes=minutes)]
+    if search_retry_after is not None:
+        sql += " WHERE search_retry_after=?"
+        params.append(search_retry_after)
+    with storage.db:
+        storage.db.execute(sql, params)
+
+
+def test_prune_drops_snapshot_with_ended_block(storage):
+    storage.update(black_search_header(5 * 60 * 1000))
+    age_snapshots(storage, 6)
+    storage.prune()
+    assert table_count(storage) == 0
+
+
+def test_delay_honours_block_longer_than_one_minute(storage):
+    # OPS blocked search for 5 minutes, 2 minutes ago: 3 minutes remain.
+    storage.update(black_search_header(5 * 60 * 1000))
+    age_snapshots(storage, 2)
+    assert round(storage.delay_for("search")) == 3 * 60
+    # The stale snapshot kept for the search block does not apply to images.
+    assert storage.delay_for("images") == 0
+
+
+def test_delay_follows_latest_ending_block(storage):
+    # Ends now, stored first.
+    storage.update(black_search_header(10 * 1000))
+    age_snapshots(storage, 10 / 60, search_retry_after=10 * 1000)
+    # Ends in 30 seconds, stored second.
+    storage.update(black_search_header(60 * 1000))
+    age_snapshots(storage, 30 / 60, search_retry_after=60 * 1000)
+    assert round(storage.delay_for("search")) == 30
+
+
+def test_delay_ignores_stale_limits_of_unblocked_services(storage):
+    # A search block keeps a 5-minute-old snapshot, whose images limit of 5
+    # must not outweigh a fresh limit of 200.
+    stale = "busy (images=yellow:5, inpadoc=green:60, other=green:1000, "
+    stale += "retrieval=green:200, search=black:0)"
+    storage.update(
+        CaseInsensitiveDict(
+            {"X-Throttling-Control": stale, "Retry-After": 60 * 60 * 1000}
+        )
+    )
+    age_snapshots(storage, 5)
+    fresh = "idle (images=green:200, inpadoc=green:60, other=green:1000, "
+    fresh += "retrieval=green:200, search=green:15)"
+    storage.update(CaseInsensitiveDict({"X-Throttling-Control": fresh}))
+
+    assert table_count(storage) == 2
+    assert storage.delay_for("images") == 60.0 / 200
+
+
+def test_delay_active_block_outranks_newer_green_status(storage):
+    # OPS servers do not share throttle state, so a green status from one does
+    # not prove that a block reported by another has ended.
+    storage.update(black_search_header(60 * 60 * 1000))
+    age_snapshots(storage, 5)
+    fresh = "idle (images=green:200, inpadoc=green:60, other=green:1000, "
+    fresh += "retrieval=green:200, search=green:15)"
+    storage.update(CaseInsensitiveDict({"X-Throttling-Control": fresh}))
+
+    assert round(storage.delay_for("search")) == 55 * 60
+
+
+def test_delay_ignores_ended_block_kept_by_another_service(storage):
+    # Search was blocked for 1 minute and images for 1 hour, 5 minutes ago.
+    control = "busy (images=black:0, inpadoc=green:60, other=green:1000, "
+    control += "retrieval=green:200, search=black:0)"
+    storage.update(
+        CaseInsensitiveDict(
+            {"X-Throttling-Control": control, "Retry-After": 60 * 60 * 1000}
+        )
+    )
+    with storage.db:
+        storage.db.execute(
+            "UPDATE throttle_history SET search_retry_after=?", (60 * 1000,)
+        )
+    age_snapshots(storage, 5)
+    fresh = "busy (images=black:0, inpadoc=green:60, other=green:1000, "
+    fresh += "retrieval=green:200, search=red:5)"
+    storage.update(CaseInsensitiveDict({"X-Throttling-Control": fresh}))
+
+    assert storage.delay_for("search") == 60.0 / 5
+
+
+def test_delay_ignores_ended_block_within_window(storage):
+    # Search was blocked for 10 seconds, 20 seconds ago; OPS now says red:2.
+    storage.update(black_search_header(10 * 1000))
+    age_snapshots(storage, 20 / 60)
+    control = "busy (images=green:200, inpadoc=green:60, other=green:1000, "
+    control += "retrieval=green:200, search=red:2)"
+    storage.update(CaseInsensitiveDict({"X-Throttling-Control": control}))
+
+    assert storage.delay_for("search") == 60.0 / 2

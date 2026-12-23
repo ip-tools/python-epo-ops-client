@@ -166,6 +166,7 @@ class Request(object):
             "from-cache": False,
             "is-cached": False,
             "response": None,
+            "method": None,
         }
 
     def reset_env(self):
@@ -175,14 +176,19 @@ class Request(object):
 
     def post(self, url, data=None, **kwargs):
         """Send a POST request through the middleware chain."""
-        return self._request(self._post_callback, url, data, **kwargs)
+        return self._request(
+            self._post_callback, url, data, method="POST", **kwargs
+        )
 
     def get(self, url, data=None, **kwargs):
         """Send a GET request through the middleware chain."""
-        return self._request(self._get_callback, url, data, **kwargs)
+        return self._request(
+            self._get_callback, url, data, method="GET", **kwargs
+        )
 
-    def _request(self, callback, url, data=None, **kwargs):
+    def _request(self, callback, url, data=None, method=None, **kwargs):
         self.reset_env()
+        self.env["method"] = method
 
         for mw in self.middlewares:
             url, data, kwargs = mw.process_request(
