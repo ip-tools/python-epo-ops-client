@@ -69,6 +69,19 @@ def test_without_credentials_strips_requests_in_history():
     assert clean.content == b"body"
 
 
+def test_without_credentials_keeps_response_attributes():
+    final = response("https://example.org/final")
+    raw = object()
+    final.raw = raw
+    final._content_consumed = False
+
+    clean = without_credentials(final)
+
+    # copy.copy() goes through Response.__getstate__ and drops these.
+    assert clean.raw is raw
+    assert clean._content_consumed is False
+
+
 def test_without_credentials_handles_self_referential_history():
     # Before requests 2.34, the second and later redirect responses are listed
     # in their own history.

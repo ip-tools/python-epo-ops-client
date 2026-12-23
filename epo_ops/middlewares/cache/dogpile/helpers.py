@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """Key handlers for Dogpile cache keys."""
 
-import copy
 import logging
 from urllib.parse import urlencode
 
@@ -53,10 +52,20 @@ def without_credentials(response):
     return clean
 
 
+def _copy_response(response):
+    """Return a shallow copy that keeps attributes which pickling drops,
+    such as ``raw`` and the content-consumed flag."""
+    clean = object.__new__(type(response))
+    clean.__dict__.update(response.__dict__)
+    return clean
+
+
 def _strip_credentials(response):
     """Return a copy of a single response without credential headers and
     without history."""
-    clean = copy.copy(response)
+    # copy.copy() uses Response.__getstate__, which consumes the content and
+    # drops raw because pickled responses cannot keep it.
+    clean = _copy_response(response)
     clean.request = response.request.copy()
     for header in CREDENTIAL_HEADERS:
         clean.request.headers.pop(header, None)
