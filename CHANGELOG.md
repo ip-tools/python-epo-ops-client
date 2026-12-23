@@ -40,6 +40,9 @@ and this project adheres to
   [#226](https://github.com/ip-tools/python-epo-ops-client/issues/226).
 - Raised the minimum supported `dogpile.cache` version to 1.1 so cache regions
   expose their serializer setting.
+- Permitted `portalocker` 3 and 4. On Windows, the package now requests the
+  `win32` extra, which the `Dogpile` file lock needs since `portalocker` 4. See
+  [#256](https://github.com/ip-tools/python-epo-ops-client/issues/256).
 
 ### Fixed
 
