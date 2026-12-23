@@ -12,10 +12,9 @@ from vcr.request import Request
 
 from epo_ops import Client
 
-from . import recording
-from .helpers import mkthrottler
+from .helpers import mkthrottler, recording
 from .helpers.api_helpers import find_range
-from .recording import find_violations, match_ops_headers, trim_response
+from .helpers.recording import find_violations, match_ops_headers, trim_response
 
 AUTH_URL = "https://ops.epo.org/3.2/auth/accesstoken"
 SERVICES_URL = "https://ops.epo.org/3.2/rest-services/"

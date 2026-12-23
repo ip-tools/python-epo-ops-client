@@ -122,7 +122,8 @@ they have a recording file. That changes when the suite moves to replay.
 
 #### What a recording file keeps
 
-The rules in `tests/recording.py` run before anything is written to disk:
+The rules in `tests/helpers/recording.py` run before anything is written to
+disk:
 
 - **Credentials:** the `Authorization` header is dropped, and the access token
   is redacted.
@@ -144,7 +145,7 @@ pull request. The `vcrpy` log is silenced because it shows your credentials,
 but a failed assertion can still print untrimmed OPS data.
 
 - **`No keep list for <URL>`:** the test calls a service without a rule. Add the
-  service to `KEEP_LISTS` in `tests/recording.py`, with the elements and
+  service to `KEEP_LISTS` in `tests/helpers/recording.py`, with the elements and
   attributes the test checks. A more specific path goes before a general one.
 - **`Only XML bodies can be trimmed`:** the test asks for another format, such as
   `Client(accept_type="json")`. The recording rules trim only XML. Stub the
