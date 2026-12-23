@@ -56,6 +56,9 @@ and this project adheres to
   stored tokens; see the
   [middleware documentation](https://python-epo-ops-client.readthedocs.io/concept/middlewares.html#dogpile-cache)
   for default cache paths. Thanks, @dbolser.
+- Fixed a `DeprecationWarning` on Python 3.12 and later when the `SQLite`
+  throttle storage saves a timestamp. Existing databases stay readable. See
+  [#253](https://github.com/ip-tools/python-epo-ops-client/issues/253).
 
 ## [4.5.0] - 2026-12-22
 
