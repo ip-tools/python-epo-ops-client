@@ -183,7 +183,9 @@ ini_options.addopts = """
   -rsfEX -p pytester --strict-markers --verbosity=3 --tb=short
   --cov=epo_ops --cov-report=term-missing --cov-report=xml
   """
-ini_options.markers = []
+ini_options.markers = [
+  "live_canary: check what only live OPS can prove. Select it with --disable-recording.",
+]
 ini_options.xfail_strict = true
 ini_options.log_level = "DEBUG"
 ini_options.log_cli_level = "DEBUG"

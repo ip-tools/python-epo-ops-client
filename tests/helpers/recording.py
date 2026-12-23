@@ -33,6 +33,13 @@ KEEP_HEADERS = {
     "x-throttling-control",
 }
 
+# The throttler obeys recorded headers, so a replay would wait as long as OPS
+# asked for during the recording. The throttler's own tests cover low limits.
+CALM_THROTTLE_STATUS = (
+    "idle (images=green:1000, inpadoc=green:1000, other=green:1000, "
+    "retrieval=green:1000, search=green:1000)"
+)
+
 # The smallest TIFF: a header plus an image directory without entries.
 TIFF_PLACEHOLDER = b"II*\x00\x08\x00\x00\x00" + b"\x00" * 6
 
@@ -91,6 +98,12 @@ def pytest_recording_configure(vcr):
     vcr.register_matcher("ops_headers", match_ops_headers)
 
 
+def is_live_run(config):
+    """Tell whether tests call live OPS, to check it or to record it."""
+    record_mode = config.getoption("--record-mode") or "none"
+    return config.getoption("--disable-recording") or record_mode != "none"
+
+
 def match_ops_headers(request, recorded):
     """Tell apart requests that differ only in their range or media type."""
     for name in ("X-OPS-Range", "Range", "Accept"):
@@ -129,14 +142,13 @@ def trim_response(uri, response):
         for name, values in response["headers"].items()
         if name.lower() in KEEP_HEADERS
     }
+    _replace_header(headers, "X-Throttling-Control", CALM_THROTTLE_STATUS)
     body = response["body"]["string"]
     if response["status"]["code"] >= 400 or not body:
         return dict(response, headers=headers)
 
     trimmed = _trim_body(uri, body, _header(response, "Content-Type"))
-    for name in headers:
-        if name.lower() == "content-length":
-            headers[name] = [str(len(trimmed))]
+    _replace_header(headers, "Content-Length", str(len(trimmed)))
     return dict(response, headers=headers, body={"string": trimmed})
 
 
@@ -158,10 +170,6 @@ def find_violations(path):
                 violations.append(
                     "untrimmed {0}: {1}".format(part, request.uri)
                 )
-        # The throttler obeys recorded headers. After a black status, a
-        # replayed test would sleep for the recorded Retry-After.
-        if "black" in _header(response, "X-Throttling-Control"):
-            violations.append("black throttle status: " + request.uri)
     return violations
 
 
@@ -231,6 +239,13 @@ def _prune(element, keep):
             element.removeAttribute(name)
 
     return element.localName in keep or element.hasChildNodes()
+
+
+def _replace_header(headers, name, value):
+    """Set a header to a new value, but only if it is present."""
+    for key in headers:
+        if key.lower() == name.lower():
+            headers[key] = [value]
 
 
 def _header(response, name):

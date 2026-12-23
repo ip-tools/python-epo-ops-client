@@ -14,7 +14,12 @@ from epo_ops import Client
 
 from .helpers import mkthrottler, recording
 from .helpers.api_helpers import find_range
-from .helpers.recording import find_violations, match_ops_headers, trim_response
+from .helpers.recording import (
+    CALM_THROTTLE_STATUS,
+    find_violations,
+    match_ops_headers,
+    trim_response,
+)
 
 AUTH_URL = "https://ops.epo.org/3.2/auth/accesstoken"
 SERVICES_URL = "https://ops.epo.org/3.2/rest-services/"
@@ -184,11 +189,28 @@ def test_trim_updates_content_length():
     }
 
 
+@pytest.mark.parametrize(
+    "body, status", [(SEARCH_BODY, 200), (b"", 200), (b"<fault/>", 403)]
+)
+def test_trim_replaces_throttle_status(body, status):
+    response = make_response(
+        body,
+        status=status,
+        X_Throttling_Control="overloaded (search=red:1)",
+    )
+
+    trimmed = trim_response(SERVICES_URL + "published-data/search", response)
+
+    assert trimmed["headers"] == {
+        "X-Throttling-Control": [CALM_THROTTLE_STATUS]
+    }
+
+
 @pytest.mark.parametrize("status", [200, 403])
 def test_trim_drops_headers_that_nothing_reads(status):
     kept = {
         "x-api": "ops-v3.2",
-        "x-throttling-control": "idle (search=green:30)",
+        "x-throttling-control": CALM_THROTTLE_STATUS,
         "x-rejection-reason": "RegisteredQuotaPerWeek",
         "retry-after": "1000",
     }
@@ -309,14 +331,14 @@ def test_guard_rejects_untrimmed_headers(recording_file):
     ]
 
 
-def test_guard_rejects_black_throttle_status(recording_file):
+def test_guard_rejects_real_throttle_status(recording_file):
     uri = SERVICES_URL + "published-data/search"
     response = make_response(
         b"<fault/>", status=403, X_Throttling_Control="busy (search=black:0)"
     )
 
     assert find_violations(recording_file(uri, response)) == [
-        "black throttle status: " + uri
+        "untrimmed headers: " + uri
     ]
 
 

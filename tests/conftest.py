@@ -2,8 +2,20 @@ import pytest
 
 from .helpers import mkcache, mksqlite, mkthrottler
 from .helpers.ops_report import pytest_runtest_makereport  # noqa: F401
-from .helpers.recording import pytest_recording_configure, vcr_config  # noqa: F401
-from .secrets import get_secrets_or_skip_tests
+from .helpers.recording import (  # noqa: F401
+    is_live_run,
+    pytest_recording_configure,
+    vcr_config,
+)
+from .secrets import load_ops_credentials
+
+
+def pytest_configure(config):
+    # `--block-network` also blocks a `--disable-recording` run, so it can't be
+    # a default in `pyproject.toml`. A recording run may keep it: the plugin
+    # opens the network for the tests that record.
+    if not config.getoption("--disable-recording"):
+        config.option.block_network = True
 
 
 @pytest.fixture
@@ -11,51 +23,25 @@ def storage(request):
     return mksqlite(request)
 
 
-@pytest.fixture
-def reset_cached_client(request):
-    from epo_ops import Client
-
-    ops_key, ops_secret = get_secrets_or_skip_tests()
-    return Client(
-        ops_key,
-        ops_secret,
-        middlewares=[mkcache(request), mkthrottler(request)],
-    )
-
-
-@pytest.fixture(params=["reset_cached_client"])
-def reset_cached_clients(request):
-    return request.getfixturevalue(request.param)
-
-
 @pytest.fixture(scope="module")
 def module_cache(request):
     return mkcache(request)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def default_client(request):
+    """
+    A client for tests that replay a recording file, or call live OPS.
+
+    Real credentials load only in a live run. Each test gets its own client, so
+    each recording file holds its own auth exchange.
+    """
     from epo_ops import Client
 
-    ops_key, ops_secret = get_secrets_or_skip_tests()
-
-    return Client(ops_key, ops_secret, middlewares=[mkthrottler(request)])
-
-
-@pytest.fixture(scope="module")
-def cached_client(request, module_cache):
-    from epo_ops import Client
-
-    ops_key, ops_secret = get_secrets_or_skip_tests()
-
-    return Client(
-        ops_key, ops_secret, middlewares=[module_cache, mkthrottler(request)]
-    )
-
-
-@pytest.fixture(scope="module", params=["cached_client", "default_client"])
-def clients(request):
-    return request.getfixturevalue(request.param)
+    key, secret = "key", "secret"
+    if is_live_run(request.config):
+        key, secret = load_ops_credentials()
+    return Client(key, secret, middlewares=[mkthrottler(request)])
 
 
 @pytest.fixture
