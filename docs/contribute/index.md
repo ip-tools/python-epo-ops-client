@@ -27,7 +27,7 @@ git switch -c <branchname>
 ```
 
 See the {ref}`development sandbox <development-sandbox>` for OPS account setup,
-test credentials, and running tests against the live OPS service.
+recording OPS responses, and running tests against the live OPS service.
 
 ## Checks
 
@@ -40,6 +40,8 @@ make lint             # run ruff checks and formatting checks
 make format           # format pyproject.toml and Python code
 make test             # rerun last failed tests (full suite if none)
 make test-ci          # run the full pytest suite with coverage
+make test-live        # run the live canary tests against live OPS
+make record T=<test>  # record OPS responses for a test
 make docs-html        # build documentation with warnings as errors
 make docs-linkcheck   # check external documentation links
 make docs-autobuild   # rebuild and serve documentation on change
@@ -52,9 +54,11 @@ pytest tests/test_utils.py
 pytest tests/test_api.py -k api
 ```
 
-The test suite calls the live EPO OPS service and needs `OPS_KEY` and
-`OPS_SECRET` credentials plus an internet connection for credential-dependent
-tests. `make test` runs `pytest --lf`, which reruns previously failed tests
+The test suite replays recorded OPS responses. It needs no OPS account and no
+internet connection. A new test that calls OPS needs a recording file. If you
+have no OPS account, a maintainer records it for you.
+
+`make test` runs `pytest --lf`, which reruns previously failed tests
 when pytest has recorded failures. When pytest has no recorded failures,
 including on a fresh checkout or after all failures pass, it runs the full
 suite. Use `make test-ci` or plain `pytest` to always run the full suite.
@@ -64,13 +68,17 @@ suite. Use `make test-ci` or plain `pytest` to always run the full suite.
 The documentation uses MyST Markdown and Sphinx. Build it locally with
 `make docs-html`, check external links with `make docs-linkcheck`,
 and serve a live preview with `make docs-autobuild`. Add user-visible changes
-to the in-progress section of `CHANGELOG.md`.
+to the `[Unreleased]` section of `CHANGELOG.md` under the matching Keep a
+Changelog category.
 
 Documentation pages live under `docs/`:
 
 - `docs/start/` covers installation, quickstart, and the Python API.
+- `docs/apidocs/` is generated at build time by `sphinx-autodoc2` and should
+  not be edited or committed.
 - `docs/concept/` explains the request lifecycle and middlewares.
-- `docs/contribute/` covers development, sandbox, and release instructions.
+- `docs/contribute/` covers development, sandbox, live canary, and release
+  instructions.
 - `docs/changelog.md` and `docs/contributors.md` track project history.
 
 See the [contributors](../contributors.md) page for the people behind
@@ -97,6 +105,7 @@ request, check that it meets these guidelines:
 :maxdepth: 1
 :hidden:
 sandbox
+live-canary
 release
 ```
 

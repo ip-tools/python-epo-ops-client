@@ -2,3 +2,30 @@
  * Custom documentation styling for python-epo-ops-client.
  * Furo provides the base theme; keep project-specific tweaks here.
  */
+
+/* Match dark code blocks and chrome to the navy palette. */
+html body[data-theme="dark"] {
+  --color-code-background: var(--color-background-secondary);
+}
+
+html body[data-theme="dark"] .highlight {
+  background: var(--color-code-background);
+}
+
+@media (prefers-color-scheme: dark) {
+  html body:not([data-theme="light"]) {
+    --color-code-background: var(--color-background-secondary);
+  }
+
+  html body:not([data-theme="light"]) .highlight {
+    background: var(--color-code-background);
+  }
+}
+
+/* Center the sidebar brand text under the theme-aware mark, matching Furo's
+ * `centered` brand style. Furo only adds that class when `html_logo` is set,
+ * not when `light_logo` and `dark_logo` are configured instead. */
+.sidebar-brand {
+  align-items: center;
+  text-align: center;
+}

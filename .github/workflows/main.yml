@@ -27,21 +27,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ["ubuntu-24.04"]
+        os: ["ubuntu-24.04", "windows-latest"]
         python-version:
           - "3.8"
           - "3.15"
-        # Only the newest Python calls live OPS, to spend less of its quota.
-        # The other lanes get no credentials, so their live tests skip.
-        include:
-          - python-version: "3.15"
-            live: true
+        exclude:
+          - os: "windows-latest"
+            python-version: "3.8"
 
     env:
       OS: ${{ matrix.os }}
       PYTHON: ${{ matrix.python-version }}
 
-    name: Python ${{ matrix.python-version }} on OS ${{ matrix.os }}${{ !matrix.live && ' (offline)' || '' }}
+    name: Python ${{ matrix.python-version }} on OS ${{ matrix.os }}
     steps:
 
     - name: Acquire sources
@@ -58,15 +56,22 @@ jobs:
         cache-dependency-path: 'pyproject.toml'
 
     - name: Setup project
+      shell: bash
       run: |
-        make install-develop
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          python -m pip install --use-pep517 --prefer-binary --editable='.[develop,docs,test]'
+        else
+          make install-develop
+        fi
 
     - name: Run tests
-      env:
-        OPS_KEY: ${{ matrix.live && secrets.OPS_API_CONSUMER_KEY || '' }}
-        OPS_SECRET: ${{ matrix.live && secrets.OPS_API_CONSUMER_SECRET || '' }}
+      shell: bash
       run: |
-        make test-ci
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          pytest
+        else
+          make test-ci
+        fi
 
     # https://github.com/codecov/codecov-action
     - name: Upload coverage results to Codecov
