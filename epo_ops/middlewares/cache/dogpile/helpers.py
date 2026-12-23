@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+"""Key handlers for Dogpile cache keys."""
 
 import copy
 import logging
@@ -16,16 +17,17 @@ def _header_handler(header_names, **kwargs):
 
 
 def kwarg_range_header_handler(**kwargs):
+    """Include ``Range`` and ``X-OPS-Range`` headers in the cache key."""
     return _header_handler({"X-OPS-Range", "Range"}, **kwargs)
 
 
 def kwarg_accept_header_handler(**kwargs):
-    """The response format (XML, JSON, TIFF, PDF, ...) depends on it."""
+    """Include the ``Accept`` header, which selects the response format."""
     return _header_handler({"Accept"}, **kwargs)
 
 
 def kwarg_params_handler(**kwargs):
-    """Query parameters, e.g. the page number of an image request."""
+    """Include query parameters, such as an image page number."""
     params = kwargs.get("params")
     if not params:
         return ""

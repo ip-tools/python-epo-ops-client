@@ -73,6 +73,27 @@ response = client.published_data(
 )
 ```
 
+### Citations
+
+The bibliographic response contains backward citations: documents cited by the
+requested publication. OPS has no dedicated forward citation endpoint. To find
+forward citations, documents that cite a publication, search the citation CQL
+index (`ct`) with `published_data_search`:
+
+```python
+forward_citations = client.published_data_search("ct=EP1000000")
+```
+
+By default, `published_data_search` returns `range_begin=1` through
+`range_end=25`, so this call returns at most 25 citing documents. See
+[Published data search](#published-data-search) for range parameters.
+
+Use the `ex` or `op` CQL indexes for citations made during examination or
+opposition. See the [OPS reference guide][ops-guide] for the CQL index
+catalogue.
+
+[ops-guide]: https://link.epo.org/web/web-services/ops/en-ops-v3.2-documentation-version-1.3.21.pdf
+
 ### Description and claims
 
 Use `endpoint` rather than `constituents` to retrieve the document description
@@ -171,6 +192,57 @@ with open("page-1.tiff", "wb") as image_file:
 
 Pass `document_format="application/pdf"` when `formats` lists
 `application/pdf` for that image set.
+
+### Download a full PDF
+
+OPS returns one page per image request, including when the requested format is
+PDF. To download a complete publication as a single PDF, iterate over the
+`number-of-pages` attribute of the `FullDocument` image set and merge the
+single-page PDFs. The following example uses [pypdf][], which is not a dependency
+of python-epo-ops-client:
+
+```python
+from io import BytesIO
+from xml.etree import ElementTree as ET
+
+from pypdf import PdfReader, PdfWriter
+
+NS = {"ops": "http://ops.epo.org"}
+
+inquiry = client.published_data(
+    reference_type="publication",
+    input=Docdb("1000000", "EP", "A1"),
+    endpoint="images",
+)
+
+root = ET.fromstring(inquiry.content)
+full_document = root.find(".//ops:document-instance[@desc='FullDocument']", NS)
+formats = [
+    fmt.text
+    for fmt in full_document.iterfind(
+        "ops:document-format-options/ops:document-format", NS
+    )
+]
+if "application/pdf" not in formats:
+    raise RuntimeError("OPS does not offer this document as PDF pages")
+
+writer = PdfWriter()
+for page in range(1, int(full_document.get("number-of-pages")) + 1):
+    pdf_page = client.image(
+        path=full_document.get("link"),
+        range=page,
+        document_format="application/pdf",
+    )
+    writer.append(PdfReader(BytesIO(pdf_page.content)))
+
+with open("document.pdf", "wb") as pdf_file:
+    writer.write(pdf_file)
+```
+
+If OPS offers only TIFF pages for a document, download those pages and convert
+them to PDF with an image conversion tool.
+
+[pypdf]: https://pypdf.readthedocs.io/
 
 ### Published data search
 
@@ -300,6 +372,7 @@ from requests.exceptions import HTTPError
 from epo_ops.exceptions import (
     IndividualQuotaPerHourExceeded,
     RegisteredQuotaPerWeekExceeded,
+    ThrottlingControlQuotaExceeded,
 )
 
 try:
@@ -311,14 +384,18 @@ except IndividualQuotaPerHourExceeded:
     print("Hourly OPS quota exceeded")
 except RegisteredQuotaPerWeekExceeded:
     print("Weekly OPS quota exceeded")
+except ThrottlingControlQuotaExceeded as exc:
+    status = exc.response.headers.get("X-Throttling-Control")
+    print(f"OPS is overloaded, retry later: {status}")
 except HTTPError as exc:
     print(f"OPS request failed: {exc}")
 ```
 
 Disable automatic status checks when you want to inspect responses yourself.
-Quota-related 403 responses still raise `IndividualQuotaPerHourExceeded` or
-`RegisteredQuotaPerWeekExceeded` even with `raise_for_status=False`, so catch
-those exceptions separately if OPS quota limits may be reached:
+Quota and throttling 403 responses still raise
+`IndividualQuotaPerHourExceeded`, `RegisteredQuotaPerWeekExceeded`, or
+`ThrottlingControlQuotaExceeded` even with `raise_for_status=False`, so catch
+those exceptions separately if quota or throttling rejections may occur:
 
 ```python
 client = epo_ops.Client(

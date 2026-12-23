@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+"""Python client for the European Patent Office OPS API."""
 
 import logging
 

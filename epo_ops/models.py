@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+"""Document identifier and request models."""
 
 import logging
 from collections.abc import Iterable
@@ -17,7 +18,10 @@ def _prepare_part(part):
 
 
 class BaseInput(object):
+    """Base class for OPS document identifier formats."""
+
     def __init__(self, number, country_code, kind_code, date):
+        """Validate and store identifier fields."""
         if not number:
             raise MissingRequiredValue("number must be present")
         self.number = number
@@ -26,6 +30,7 @@ class BaseInput(object):
         self.date = validate_date(date)
 
     def as_api_input(self):
+        """Return the OPS query representation of this identifier."""
         parts = filter(
             None, [self.country_code, self.number, self.kind_code, self.date]
         )
@@ -33,12 +38,18 @@ class BaseInput(object):
 
 
 class Original(BaseInput):
+    """Original-format patent number for the number service."""
+
     def __init__(self, number, country_code=None, kind_code=None, date=None):
+        """Create an original patent number identifier."""
         super(Original, self).__init__(number, country_code, kind_code, date)
 
 
 class Docdb(BaseInput):
+    """DOCDB document identifier, optionally holding multiple documents."""
+
     def __init__(self, number, country_code=None, kind_code=None, date=None):
+        """Create a single DOCDB identifier or a bulk collection."""
         self.number = None
         self.country_code = None
         self.kind_code = None
@@ -104,6 +115,7 @@ class Docdb(BaseInput):
             raise type(exc)("Data point {0}: {1}".format(index, exc)) from exc
 
     def as_api_input(self):
+        """Return one line per document in OPS query format."""
         if self.data_points is not None:
             return "\n".join(
                 data_point.as_api_input() for data_point in self.data_points
@@ -112,12 +124,18 @@ class Docdb(BaseInput):
 
 
 class Epodoc(BaseInput):
+    """Epodoc document identifier."""
+
     def __init__(self, number, kind_code=None, date=None):
+        """Create an Epodoc identifier."""
         super(Epodoc, self).__init__(number, None, kind_code, date)
 
 
 class AccessToken(object):
+    """OPS access token and its expiration time."""
+
     def __init__(self, response):
+        """Parse an access-token response from OPS."""
         self._content = response.json()
         self.response = response
         self.token = self._content["access_token"]
@@ -127,17 +145,22 @@ class AccessToken(object):
 
     @property
     def is_expired(self):
+        """Return whether the token has expired."""
         return datetime.now() >= self.expiration
 
 
 class Request(object):
+    """Run requests through the configured middleware stack."""
+
     def __init__(self, middlewares, timeout=None):
+        """Create a request runner for the given middlewares and timeout."""
         self.middlewares = middlewares
         self.timeout = timeout
         self.reset_env()
 
     @property
     def default_env(self):
+        """Return a fresh middleware environment."""
         return {
             "cache-key": None,
             "from-cache": False,
@@ -147,15 +170,18 @@ class Request(object):
         }
 
     def reset_env(self):
+        """Reset the current middleware environment."""
         self.env = {}
         self.env.update(self.default_env)
 
     def post(self, url, data=None, **kwargs):
+        """Send a POST request through the middleware chain."""
         return self._request(
             self._post_callback, url, data, method="POST", **kwargs
         )
 
     def get(self, url, data=None, **kwargs):
+        """Send a GET request through the middleware chain."""
         return self._request(
             self._get_callback, url, data, method="GET", **kwargs
         )

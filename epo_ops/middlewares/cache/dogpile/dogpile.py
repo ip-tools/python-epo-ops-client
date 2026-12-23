@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+"""Dogpile cache middleware for OPS responses."""
 
 from __future__ import absolute_import
 
@@ -10,6 +11,7 @@ from dogpile.cache import make_region
 from dogpile.cache.api import NO_VALUE
 
 from .... import __version__
+from ....utils import default_cache_dir
 from ...middleware import Middleware
 from .helpers import (
     kwarg_accept_header_handler,
@@ -17,27 +19,36 @@ from .helpers import (
     kwarg_range_header_handler,
     without_credentials,
 )
+from .locking import PortalockerFileLock
 
 log = logging.getLogger(__name__)
 
-# FIXME: S108 Probable insecure usage of temporary file or directory: "/var/tmp/python-epo-ops-client/cache.dbm"
-DEFAULT_DBM_PATH = "/var/tmp/python-epo-ops-client/cache.dbm"  # noqa: S108
+DEFAULT_DBM_PATH = os.path.join(default_cache_dir(), "cache.dbm")
 DEFAULT_TIMEOUT = 60 * 60 * 24 * 7 * 2  # 2 weeks in seconds
 
 
 class Dogpile(Middleware):
+    """Cache OPS responses using dogpile.cache.
+
+    By default, caches 200, 404, 405, and 413 responses; configure
+    ``http_status_codes`` to change the status codes.
+    """
+
     def __init__(
         self, region=None, kwargs_handlers=None, http_status_codes=None
     ):
+        """Create a cache middleware with optional region and key handlers."""
         if not region:
             dbm_path = os.path.dirname(DEFAULT_DBM_PATH)
-            if not os.path.exists(dbm_path):
-                os.makedirs(dbm_path)
+            os.makedirs(dbm_path, exist_ok=True)
 
             region = make_region().configure(
                 "dogpile.cache.dbm",
                 expiration_time=DEFAULT_TIMEOUT,
-                arguments={"filename": DEFAULT_DBM_PATH},
+                arguments={
+                    "filename": DEFAULT_DBM_PATH,
+                    "lock_factory": PortalockerFileLock,
+                },
             )
         self.region = region
 
@@ -59,6 +70,7 @@ class Dogpile(Middleware):
         self.http_status_codes = http_status_codes
 
     def generate_key(self, *args, **kwargs):
+        """Build a cache key from the URL, data, and configured handlers."""
         key = ["epo-ops-{0}".format(__version__)] + list(map(str, args))
 
         for handler in self.kwargs_handlers:
@@ -69,9 +81,11 @@ class Dogpile(Middleware):
         return "|".join(key)
 
     def is_response_cacheable(self, response):
+        """Return whether a response status code may be cached."""
         return response.status_code in self.http_status_codes
 
     def process_request(self, env, url, data, **kwargs):
+        """Look up a cached response before the request proceeds."""
         key = self.generate_key(url, data, **kwargs)
         # The HTTP method is absent when callers drive middlewares directly.
         if env.get("method"):
@@ -84,6 +98,7 @@ class Dogpile(Middleware):
         return url, data, kwargs
 
     def process_response(self, env, response):
+        """Store a cacheable response after the request completes."""
         if (not env["from-cache"]) and self.is_response_cacheable(response):
             self.region.set(env["cache-key"], without_credentials(response))
             env["is-cached"] = True

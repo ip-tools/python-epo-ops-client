@@ -77,6 +77,8 @@ OPS quota responses raise specific subclasses from `epo_ops.exceptions`:
 
 - `IndividualQuotaPerHourExceeded`
 - `RegisteredQuotaPerWeekExceeded`
+- `ThrottlingControlQuotaExceeded`, a temporary rejection while OPS is
+  overloaded. Back off and retry.
 
 The client automatically renews an expired access token and retries the
 request. The number service raises
@@ -105,4 +107,5 @@ client = epo_ops.Client(
 
 See {ref}`Middlewares <middlewares>` for the caching, throttling, and custom
 middleware contract. For complete code samples covering every service method,
-see {ref}`Client method examples <api-examples>`.
+see {ref}`Client method examples <api-examples>`. The [generated API
+reference](../apidocs/index.rst) documents every module, class, and method.

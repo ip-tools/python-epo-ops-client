@@ -32,28 +32,40 @@ middleware processing, and OPS response handling before returning a
 The client requests a token from the OPS authentication endpoint with the
 `client_credentials` grant type. If OPS responds with HTTP 400 and an
 `invalid_access_token` message, the client acquires a new token and retries the
-request. Each such response triggers another renewal and retry, so there is no
-fixed retry limit.
+request once. If OPS rejects the new token too, the client handles that response
+like any other HTTP 400 error.
 
-The retry does not preserve original request options: a `family` request,
-which normally uses GET, is retried as POST, and an image retry drops the
-`Accept` header override used for the image format.
+The retry repeats the original request with the new token. It keeps the HTTP
+method, the search range, and the image format.
 
-## Quota and HTTP errors
+## Quota, throttling, and HTTP errors
 
-OPS reports individual per-hour and registered per-week quota limits with a
-rejection reason header. The client converts those responses into
-`IndividualQuotaPerHourExceeded` and `RegisteredQuotaPerWeekExceeded`, both
-subclasses of `requests.HTTPError` defined in `epo_ops.exceptions`.
+OPS rejects requests with a rejection reason header when a quota limit is
+reached or when OPS is overloaded. The client converts those responses into
+three exceptions, all subclasses of `requests.HTTPError` defined in
+`epo_ops.exceptions`: `IndividualQuotaPerHourExceeded`,
+`RegisteredQuotaPerWeekExceeded`, and `ThrottlingControlQuotaExceeded`.
 
-Quota exceptions are raised even when `raise_for_status` is false, because the
-quota check runs before that flag is consulted.
+The first two report the individual per-hour and registered per-week quota
+limits. OPS uses the reason `ThrottlingControlQuota` when it is overloaded. Its
+`X-Throttling-Control` header then marks the affected services black, which
+means suspended for this client. Unlike the two quota limits, this rejection
+is temporary: back off and retry. The `Throttler` middleware records the
+`X-Throttling-Control` header before the exception is raised. A later request
+to a black service waits only if OPS also sent a `Retry-After` header. A
+request to any other service still waits its usual per-minute delay. See
+[Throttler](middlewares.md#throttler) for details.
+
+Quota and throttling exceptions are raised even when `raise_for_status` is
+false, because the rejection check runs before that flag is consulted.
 
 All other non-success responses raise `requests.HTTPError` when
 `raise_for_status` is true. Pass `raise_for_status=False` to inspect the
-response status yourself. For an HTTP 400 response with a non-XML body,
-`_check_for_expired_token` raises `xml.etree.ElementTree.ParseError` before
-`raise_for_status` is consulted, including when the flag is false.
+response status yourself. When the first attempt gets an HTTP 400 response with
+a non-XML body, `_is_token_expired` raises `xml.etree.ElementTree.ParseError`
+before `raise_for_status` is consulted, including when the flag is false. The
+client does not parse the response to the retry, so that response follows
+`raise_for_status`.
 
 ## Middleware ordering
 

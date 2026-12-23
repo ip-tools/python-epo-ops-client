@@ -50,6 +50,8 @@ dynamic = [ "version" ]
 dependencies = [
   "dogpile.cache<1.6",
   "importlib-metadata; python_version<'3.8'",
+  "platformdirs<5",
+  "portalocker>=2.4,<3",
   "python-dateutil<5",
   "requests>=2.27,<3",
   "six<2",
@@ -68,8 +70,10 @@ docs = [
   "myst-parser[linkify]>=0.18,<6",
   "sphinx<10",
   "sphinx-autobuild<2027",
+  "sphinx-autodoc2<1",
   "sphinx-copybutton<1",
   "sphinx-design<1",
+  "sphinx-llm<2; python_version >= '3.9'",
   "sphinx-reredirects<2",
   "sphinx-sitemap<3",
   "sphinxext-opengraph<1",
@@ -78,17 +82,18 @@ test = [
   "pytest<10",
   "pytest-cache<2",
   "pytest-cov<7.2",
+  "pytest-recording<1",
   "python-dotenv<1.3",
   "responses<0.27",
+  "vcrpy<11",
 ]
 
 [project.urls]
-Homepage = "https://github.com/ip-tools/python-epo-ops-client"
 Documentation = "https://python-epo-ops-client.readthedocs.io/"
+Changelog = "https://python-epo-ops-client.readthedocs.io/changelog.html"
 Download = "https://pypi.org/project/python-epo-ops-client/#files"
-Repository = "https://github.com/ip-tools/python-epo-ops-client"
-Changelog = "https://github.com/ip-tools/python-epo-ops-client/blob/main/CHANGELOG.md"
-Issues = "https://github.com/ip-tools/python-epo-ops-client/issues"
+Tracker = "https://github.com/ip-tools/python-epo-ops-client/issues"
+Source = "https://github.com/ip-tools/python-epo-ops-client"
 
 [tool.setuptools]
 include-package-data = true
@@ -173,11 +178,14 @@ lint.mccabe.max-complexity = 7
 [tool.pytest]
 ini_options.minversion = "2.0"
 ini_options.testpaths = [ "tests" ]
+# A long traceback prints function arguments, which can hold OPS credentials.
 ini_options.addopts = """
-  -rsfEX -p pytester --strict-markers --verbosity=3
+  -rsfEX -p pytester --strict-markers --verbosity=3 --tb=short
   --cov=epo_ops --cov-report=term-missing --cov-report=xml
   """
-ini_options.markers = []
+ini_options.markers = [
+  "live_canary: check what only live OPS can prove. Select it with --disable-recording.",
+]
 ini_options.xfail_strict = true
 ini_options.log_level = "DEBUG"
 ini_options.log_cli_level = "DEBUG"
