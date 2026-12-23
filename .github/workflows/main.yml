@@ -56,17 +56,19 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
         architecture: x64
-        cache: 'pip'
-        cache-dependency-path: 'pyproject.toml'
 
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v10.4.2
+      with:
+        activate-environment: true
+        cache-suffix: ${{ matrix.python-version }}
+        enable-cache: true
+        python-version: ${{ matrix.python-version }}
+        version: "latest"
+
+    # Tests need neither the docs nor the develop dependencies.
     - name: Setup project
-      shell: bash
-      run: |
-        if [ "$RUNNER_OS" = "Windows" ]; then
-          python -m pip install --use-pep517 --prefer-binary --editable='.[develop,docs,test]'
-        else
-          make install-develop
-        fi
+      run: uv pip install --editable=".[test]"
 
     - name: Run tests
       shell: bash
