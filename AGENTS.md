@@ -65,9 +65,9 @@ CHANGELOG.md                      Release notes
   throttle window; `SQLite` in `epo_ops.middlewares.throttle.storages` is the
   provided storage backend.
 - `Dogpile` is an optional cache middleware. Keep cache keys accounting for
-  query parameters and request headers such as `Accept`; do not add HTTP 400 or
-  403 to `http_status_codes` because expired-token and quota errors must not be
-  cached.
+  the HTTP method, query parameters, and request headers such as `Accept`; do
+  not add HTTP 400 or 403 to `http_status_codes` because expired-token and quota
+  errors must not be cached.
 - Custom query errors and quota exceptions live in `epo_ops.exceptions`. Query
   errors subclass `ValueError`, and quota exceptions subclass
   `requests.HTTPError`. `raise_for_status` defaults to true and can be disabled

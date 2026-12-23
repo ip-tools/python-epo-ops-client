@@ -224,6 +224,8 @@ linkcheck_ignore = [
     # EPO developer portal rejects automated link checks with HTTP 403.
     r"https://developers\.epo\.org/user/register",
     r"https://developers\.epo\.org/ops-v3-2/apis",
+    # GitHub often rate-limits this page, and Sphinx then sleeps for a minute.
+    r"https://github\.com/ip-tools/python-epo-ops-client/blob/main/LICENSE",
 ]
 linkcheck_anchors_ignore_for_url = []
 

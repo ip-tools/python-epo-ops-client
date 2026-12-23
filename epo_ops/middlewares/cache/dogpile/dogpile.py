@@ -14,9 +14,11 @@ from .... import __version__
 from ....utils import default_cache_dir
 from ...middleware import Middleware
 from .helpers import (
+    has_unread_stream,
     kwarg_accept_header_handler,
     kwarg_params_handler,
     kwarg_range_header_handler,
+    without_credentials,
 )
 from .locking import PortalockerFileLock
 
@@ -86,6 +88,9 @@ class Dogpile(Middleware):
     def process_request(self, env, url, data, **kwargs):
         """Look up a cached response before the request proceeds."""
         key = self.generate_key(url, data, **kwargs)
+        # The HTTP method is absent when callers drive middlewares directly.
+        if env.get("method"):
+            key = "{0}|{1}".format(env["method"], key)
         env["cache-key"] = key
         response = self.region.get(key)
         if response != NO_VALUE:
@@ -96,6 +101,14 @@ class Dogpile(Middleware):
     def process_response(self, env, response):
         """Store a cacheable response after the request completes."""
         if (not env["from-cache"]) and self.is_response_cacheable(response):
-            self.region.set(env["cache-key"], response)
+            serializer = getattr(self.region, "serializer", None)
+            if has_unread_stream(response) and not serializer:
+                # A non-serializing backend keeps the copy's shared raw stream.
+                # Leave the live stream unread instead of buffering it.
+                return response
+            self.region.set(
+                env["cache-key"],
+                without_credentials(response, materialize=bool(serializer)),
+            )
             env["is-cached"] = True
         return response

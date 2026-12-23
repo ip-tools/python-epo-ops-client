@@ -19,7 +19,8 @@ Each middleware subclasses `epo_ops.middlewares.Middleware` and implements
   response to use.
 
 The request environment is reset for every service request. Its defaults
-include `cache-key`, `from-cache`, `is-cached`, and `response`.
+include `cache-key`, `from-cache`, `is-cached`, `response`, and `method`, which
+holds the HTTP method (`GET` or `POST`) of the service request.
 
 ## Throttler
 
@@ -27,9 +28,12 @@ include `cache-key`, `from-cache`, `is-cached`, and `response`.
 the `X-Throttling-Control` response header and observes OPS throttling rules by
 delaying requests based on historical service status in a storage backend. If
 OPS reports a service as black with a `Retry-After` header, the throttler waits
-for that retry interval while the record remains in storage. With the default
-SQLite backend, records older than one minute are pruned, so a retry interval
-longer than one minute is not honored in full by later requests.
+for that retry interval, also in later processes that share the storage.
+
+The wait blocks the calling thread for the rest of the retry interval, which
+can take hours. The client's `timeout` does not limit it. Before a wait longer
+than 60 seconds, the throttler logs a warning with the service and the wait
+time. Configure Python logging for the `epo_ops` logger to see it.
 
 The default storage is `SQLite`, which keeps a one-minute rolling window of
 throttle history in `throttle_history.db` under the platform-specific user state
@@ -49,6 +53,11 @@ overrides the default location. To share throttle history across workers or
 rolling versions, configure the same `db_path` on every client. The default
 location must be writable; with a read-only home directory, such as for service
 accounts or containers, pass a writable path to `SQLite(db_path=...)`.
+
+Records with a black status are kept until their retry interval ends. Until
+then, the block also outranks a newer green status for the same service: OPS
+servers do not share throttle state, so a green status from one server does not
+prove that the block has ended.
 
 You can pass a custom `Storage` implementation to `Throttler`:
 
@@ -108,7 +117,8 @@ It takes three optional arguments:
 - `region`: A configured dogpile.cache `Region`.
 - `kwargs_handlers`: Handlers that extract request elements for the cache key.
   By default the `X-OPS-Range` and `Range` headers, the `Accept` header, and
-  query parameters are included.
+  query parameters are included. The default `generate_key` also includes the
+  URL and request data, and `process_request` prefixes the HTTP method.
 - `http_status_codes`: HTTP status codes to cache. By default these are 200,
   404, 405, and 413. Do not add 400 or 403: the client would keep serving a
   cached expired-token error or quota error until the entry expires.
@@ -158,6 +168,9 @@ client = epo_ops.Client(
     ],
 )
 ```
+
+Cached responses keep their originating request without its `Authorization`
+header, so the cache stores no OPS access token.
 
 `Dogpile` requires `dogpile.cache`, which is listed in the package
 dependencies.
