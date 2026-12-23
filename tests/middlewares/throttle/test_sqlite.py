@@ -3,6 +3,7 @@ from itertools import product
 import pytest
 
 from epo_ops.middlewares.throttle.storages import SQLite
+from epo_ops.middlewares.throttle.storages.sqlite import format_timestamp
 from epo_ops.utils import now
 
 from .helpers.sqlite_helpers import single_value_query, table_count
@@ -44,7 +45,7 @@ def test_sqlite_timestamp_conversion(storage):
     dt = now()
     sql = "INSERT INTO throttle_history(timestamp) VALUES (?)"
     with storage.db:
-        storage.db.execute(sql, (dt.isoformat(" "),))
+        storage.db.execute(sql, (format_timestamp(dt),))
     assert single_col_query(storage, "timestamp") == dt
 
 
@@ -89,7 +90,7 @@ def test_update_with_header(
 
 # Python 3.12 and later warn when sqlite3 converts a datetime itself.
 @pytest.mark.filterwarnings("error::DeprecationWarning")
-def test_update_avoids_deprecated_date_adapter(storage, header):
+def test_update_avoids_deprecated_datetime_adapter(storage, header):
     storage.update(header)
     assert table_count(storage) == 1
 

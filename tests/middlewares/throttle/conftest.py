@@ -9,13 +9,14 @@ import pytest
 from requests.structures import CaseInsensitiveDict
 
 from epo_ops.middlewares.throttle.storages import SQLite
+from epo_ops.middlewares.throttle.storages.sqlite import format_timestamp
 from epo_ops.utils import makedirs, now
 
 from .helpers.conftest_helpers import ServiceSnapshot, ThrottleSnapshot
 
 
 def generate_timestamps(deltas):
-    return [(now() - timedelta(minutes=d)).isoformat(" ") for d in deltas]
+    return [format_timestamp(now() - timedelta(minutes=d)) for d in deltas]
 
 
 def make_throttle_snapshot(system_status, services):

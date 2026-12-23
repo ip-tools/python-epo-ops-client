@@ -23,6 +23,12 @@ def convert_timestamp(ts):
     return parse(ts)
 
 
+def format_timestamp(dt):
+    """Format a datetime as an SQLite timestamp value."""
+    # Same text as the built-in datetime adapter, deprecated in Python 3.12.
+    return dt.isoformat(" ")
+
+
 sqlite3.register_converter("timestamp", convert_timestamp)
 
 DEFAULT_DB_PATH = os.path.join(default_state_dir(), "throttle_history.db")
@@ -114,9 +120,7 @@ class SQLite(Storage):
         sql = (
             "INSERT INTO throttle_history(timestamp, system_status, {0}) VALUES ({1})"
         ).format(", ".join(self.service_columns()), ", ".join(["?"] * 17))
-        # Same text as the built-in datetime adapter, deprecated in Python 3.12.
-        timestamp = now().isoformat(" ")
-        values = [timestamp, status["system_status"]]
+        values = [format_timestamp(now()), status["system_status"]]
         for service in self.SERVICES:
             service_status = status["services"][service]["status"]
             service_limit = status["services"][service]["limit"]
