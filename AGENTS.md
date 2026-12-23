@@ -75,8 +75,9 @@ CHANGELOG.md                      Release notes
 - Package metadata and dependencies live in `pyproject.toml`, with dynamic
   versioning handled by `versioningit`.
 - The CI matrix in `.github/workflows/main.yml` runs the full suite on Python
-  3.8 and 3.15 on Linux, and Python 3.15 on Windows. Every lane replays recorded
-  OPS responses and gets no OPS credentials. No CI lane tests Python 3.6.
+  3.8 and 3.11 to 3.15 on Linux, and Python 3.15 on Windows. Every lane replays
+  recorded OPS responses and gets no OPS credentials. No CI lane tests Python
+  3.6. Only the Python 3.8 and 3.15 lanes upload coverage.
 - `.github/workflows/live-canary.yml` runs the `live_canary` tests against live
   OPS every week. `docs/contribute/live-canary.md` explains how to handle a
   failure.
