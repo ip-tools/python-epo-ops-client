@@ -34,18 +34,12 @@ jobs:
         exclude:
           - os: "windows-latest"
             python-version: "3.8"
-        # Live OPS tests are temporarily disabled because OPS throttling blocks
-        # make them unreliable on CI. Set `live: true` to enable them again.
-        include:
-          - os: "ubuntu-24.04"
-            python-version: "3.15"
-            live: false
 
     env:
       OS: ${{ matrix.os }}
       PYTHON: ${{ matrix.python-version }}
 
-    name: Python ${{ matrix.python-version }} on OS ${{ matrix.os }}${{ !matrix.live && ' (offline)' || '' }}
+    name: Python ${{ matrix.python-version }} on OS ${{ matrix.os }}
     steps:
 
     - name: Acquire sources
@@ -71,9 +65,6 @@ jobs:
         fi
 
     - name: Run tests
-      env:
-        OPS_KEY: ${{ matrix.live && secrets.OPS_API_CONSUMER_KEY || '' }}
-        OPS_SECRET: ${{ matrix.live && secrets.OPS_API_CONSUMER_SECRET || '' }}
       shell: bash
       run: |
         if [ "$RUNNER_OS" = "Windows" ]; then

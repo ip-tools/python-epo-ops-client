@@ -21,7 +21,7 @@ These guidelines apply to the whole repository.
 
 Set up the environment as `docs/contribute/sandbox.md` describes. Use the
 Makefile targets instead of ad-hoc invocations: `make help` lists them, and
-`docs/contribute/index.md` explains the everyday ones. Live tests need OPS
+`docs/contribute/index.md` explains the everyday ones. Live runs need OPS
 credentials; see [Tests](#tests).
 
 Run a single test module with pytest:
@@ -31,8 +31,8 @@ pytest tests/test_utils.py
 pytest tests/test_models.py
 ```
 
-Both modules run offline. `tests/test_api.py` mixes offline and live tests, so
-running it with credentials in `.env` spends OPS quota.
+No module calls live OPS unless you ask for it with a flag, even when `.env`
+holds credentials.
 
 ### Repository layout
 
@@ -49,7 +49,7 @@ tests/                            Pytest suite and shared fixtures
 tests/helpers/                    Test helper functions and factories
 .agents/skills/                   Vendored agent skills
 docs/                             Sphinx documentation: handbook pages and contributor guides
-.github/workflows/                CI test and PyPI release workflows
+.github/workflows/                Test, live canary, docs, and release workflows
 CHANGELOG.md                      Release notes
 ```
 
@@ -75,9 +75,11 @@ CHANGELOG.md                      Release notes
 - Package metadata and dependencies live in `pyproject.toml`, with dynamic
   versioning handled by `versioningit`.
 - The CI matrix in `.github/workflows/main.yml` runs the full suite on Python
-  3.8 and 3.15 on Linux, and Python 3.15 on Windows. Only the Linux 3.15 lane
-  receives OPS credentials and runs the live tests; the other lanes get no
-  credentials, so their live tests skip. No CI lane tests Python 3.6.
+  3.8 and 3.15 on Linux, and Python 3.15 on Windows. Every lane replays recorded
+  OPS responses and gets no OPS credentials. No CI lane tests Python 3.6.
+- `.github/workflows/live-canary.yml` runs the `live_canary` tests against live
+  OPS every week. `docs/contribute/live-canary.md` explains how to handle a
+  failure.
 
 ### Guidelines
 
@@ -114,21 +116,28 @@ CHANGELOG.md                      Release notes
 - Tests are flat `tests/test_*.py` modules, except `tests/middlewares/`, which
   mirrors `epo_ops/middlewares/`. Shared fixtures live in `tests/conftest.py`
   and helpers in `tests/helpers/`.
-- Live tests use the `default_client`, `cached_client`, `clients`, or
-  `reset_cached_clients` fixtures. These call `get_secrets_or_skip_tests`, read
-  `OPS_KEY` and `OPS_SECRET` from the environment or `.env`, and spend OPS
-  quota. They skip without credentials.
-- Offline tests that send requests mock HTTP with `responses`. Use the
+- `pytest` replays recorded OPS responses and blocks the network, even when OPS
+  credentials are set. Tests that replay use the `default_client` fixture and the
+  `vcr` marker. Their recording files live in `tests/cassettes/`.
+- `--disable-recording` (`make test-live`) and `--record-mode=rewrite`
+  (`make record T=<selection>`) call live OPS and spend quota. Only these runs
+  read `OPS_KEY` and `OPS_SECRET`, from the environment or `.env`. Run them only
+  when the user asks for it.
+- Never edit a recording file by hand. `tests/helpers/recording.py` holds the
+  rules that keep credentials, private headers, and OPS data out of these public
+  files, and `tests/test_recording.py` checks every file.
+- Mark a test `live_canary` when only live OPS can prove what it checks.
+- Tests of library behavior stub HTTP with `responses`. Use the
   `offline_client` or `offline_cached_client` fixtures, which carry dummy
   credentials, or build a `Client("key", "secret")` when the test needs its own
   middlewares or options. Tests of models and helpers need no `Client`. Prefer
-  offline tests for new behavior.
+  these tests for new behavior.
 - Do not hard-code credentials in tests.
 - `pyproject.toml` configures pytest with coverage reporting. `make test` reruns
   the last failed tests, or the full suite when none failed; use `make test-ci`
   or plain `pytest` for the full suite.
-- Keep tests deterministic and update fixtures when OPS response behavior
-  changes.
+- Keep tests deterministic. Record a test again when its request, its keep list,
+  or OPS itself changes. See `docs/contribute/sandbox.md`.
 
 ### Documentation
 
@@ -149,16 +158,11 @@ CHANGELOG.md                      Release notes
   gitignored; use `example.env` as a blueprint.
 - The sample credentials in `docs/contribute/sandbox.md` are invalidated
   examples; do not replace them with real credentials.
-- CI maps `OPS_API_CONSUMER_KEY` and `OPS_API_CONSUMER_SECRET` secrets to
-  `OPS_KEY` and `OPS_SECRET` on the Linux live Python 3.15 lane only.
+- CI on pull requests uses no OPS credentials.
 
 ### Before Finishing
 
-- Run `make lint` and the relevant offline tests. Run live tests only when the
-  change touches OPS requests or responses, because they spend OPS quota. Use
-  `make check-ci` when the changed surface warrants a full lint and test pass
-  and OPS credentials are available.
-- Do not default to the full suite or repeat a passing check. For fork pull
-  requests, CI cannot run credential-dependent live OPS tests because repository
-  secrets are unavailable; run applicable live tests locally when credentials
-  are available, or report that they were skipped.
+- Run `make lint` and the relevant tests. Use `make check-ci` when the changed
+  surface warrants a full lint and test pass.
+- Do not default to the full suite or repeat a passing check. When a change needs
+  a new recording and you cannot record it, report that.

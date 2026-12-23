@@ -1,34 +1,30 @@
-# -*- coding: utf-8 -*-
 # ruff: noqa: A005  # Module `secrets` shadows a Python standard-library module
-from __future__ import (
-    absolute_import,
-    division,
-    print_function,
-    unicode_literals,
-)
+"""OPS credentials for live runs."""
 
 import os
-from os.path import abspath, dirname, join
+from pathlib import Path
 
 import pytest
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
-# Prune environment variables.
-for k in ("OPS_KEY", "OPS_SECRET"):
-    if k in os.environ and not os.environ[k]:
-        del os.environ[k]
-
-# Load environment variables from `.env` file.
-dotenv_path = abspath(join(dirname(__file__), "../.env"))
-load_dotenv(dotenv_path)
+DOTENV_PATH = Path(__file__).parent.parent / ".env"
 
 
-# Set environment variables as constants.
-def get_secrets_or_skip_tests():
-    try:
-        ops_key = os.environ["OPS_KEY"]
-        ops_secret = os.environ["OPS_SECRET"]
-    except KeyError as ex:
-        raise pytest.skip("No OPS credentials configured") from ex
+def load_ops_credentials():
+    """
+    Return the OPS key and secret from the environment, or else from `.env`.
 
-    return ops_key, ops_secret
+    Only a live run needs them, so it fails without them.
+    """
+    dotenv = dotenv_values(str(DOTENV_PATH))
+    key, secret = (
+        os.environ.get(name) or dotenv.get(name)
+        for name in ("OPS_KEY", "OPS_SECRET")
+    )
+    if not (key and secret):
+        pytest.fail(
+            "A live run needs OPS_KEY and OPS_SECRET, "
+            "in the environment or in `.env`.",
+            pytrace=False,
+        )
+    return key, secret
