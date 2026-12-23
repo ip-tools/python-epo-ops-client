@@ -22,6 +22,10 @@ logging.getLogger("vcr").setLevel(logging.WARNING)
 
 REDACTED = "REDACTED"
 
+# The request headers that may hold credentials. A cookie is sent when OPS sets
+# one in a redirect.
+PRIVATE_REQUEST_HEADERS = ("Authorization", "Cookie")
+
 # The response headers that the client or the tests read. OPS also sends the
 # IP address of the caller, cookies, and the quota used by the account.
 KEEP_HEADERS = {
@@ -76,7 +80,7 @@ _exchange = threading.local()
 def vcr_config():
     """Configure how `pytest-recording` records and replays."""
     return {
-        "filter_headers": ["Authorization"],
+        "filter_headers": list(PRIVATE_REQUEST_HEADERS),
         "before_record_request": remember_uri,
         "before_record_response": trim,
         "decode_compressed_response": True,
@@ -159,8 +163,10 @@ def find_violations(path):
     )[:2]
     violations = []
     for request, response in zip(requests, responses):
-        if "authorization" in {name.lower() for name in request.headers}:
-            violations.append("Authorization header: " + request.uri)
+        sent = {name.lower() for name in request.headers}
+        for name in PRIVATE_REQUEST_HEADERS:
+            if name.lower() in sent:
+                violations.append("{0} header: {1}".format(name, request.uri))
         if _is_failed_login(request.uri, response):
             violations.append("failed login: " + request.uri)
             continue

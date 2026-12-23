@@ -152,8 +152,8 @@ CI runs the same tests once a week. See {ref}`Live canary <live-canary>`.
 The rules in `tests/helpers/recording.py` run before anything is written to
 disk:
 
-- **Credentials:** the `Authorization` header is dropped, and the access token
-  is redacted.
+- **Credentials:** the `Authorization` and `Cookie` request headers are dropped,
+  and the access token is redacted.
 - **Response headers:** only those that the client or the tests read remain. OPS
   also sends your IP address, cookies, and your quota use.
 - **Throttle status:** a fixed calm status replaces the real one, so a replayed
@@ -186,6 +186,8 @@ print them again, so never share output from a run that used one.
   your account. Check `OPS_KEY` and `OPS_SECRET`, then record the test again.
 - **`failed login`:** the file holds a rejected login. Delete the file, then
   record the test again.
+- **`Authorization header` or `Cookie header`:** the file holds a request header
+  that may contain credentials. Delete the file, then record the test again.
 - **`untrimmed body` or `untrimmed headers`:** the file was edited by hand, or a
   keep list changed after the recording. Record the test again.
 

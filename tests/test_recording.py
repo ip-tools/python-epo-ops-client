@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
+import requests
 import vcr
 import yaml
 from vcr.request import Request
@@ -291,15 +292,16 @@ def test_guard_accepts_trimmed_recording(recording_file):
     )
 
 
-def test_guard_rejects_authorization_header(recording_file):
+@pytest.mark.parametrize("name", ["Authorization", "Cookie"])
+def test_guard_rejects_private_request_header(recording_file, name):
     path = recording_file(
         SERVICES_URL + "family",
         make_response(b""),
-        request_headers={"authorization": ["Bearer secret-token"]},
+        request_headers={name.lower(): ["secret"]},
     )
 
     assert find_violations(path) == [
-        "Authorization header: " + SERVICES_URL + "family"
+        "{0} header: {1}family".format(name, SERVICES_URL)
     ]
 
 
@@ -371,6 +373,26 @@ def fake_ops():
     server.shutdown()
     thread.join()
     server.server_close()
+
+
+@pytest.mark.block_network(allowed_hosts=["127.0.0.1"])
+@pytest.mark.parametrize("name", ["Authorization", "Cookie"])
+def test_recorder_drops_private_request_header(
+    tmp_path, vcr_config, fake_ops, name
+):
+    # This test never replays, so it needs no matchers.
+    del vcr_config["match_on"]
+    path = tmp_path / "recording.yaml"
+    url = "http://127.0.0.1:{0}/3.2/auth/accesstoken".format(
+        fake_ops.server_port
+    )
+
+    with vcr.VCR(**vcr_config).use_cassette(str(path), record_mode="all"):
+        requests.post(url, data="x", headers={name: "secret"}, timeout=5)
+
+    recorded = path.read_text()
+    assert url in recorded
+    assert name not in recorded
 
 
 @pytest.mark.block_network(allowed_hosts=["127.0.0.1"])
