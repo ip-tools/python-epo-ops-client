@@ -77,7 +77,8 @@ Documentation pages live under `docs/`:
 - `docs/apidocs/` is generated at build time by `sphinx-autodoc2` and should
   not be edited or committed.
 - `docs/concept/` explains the request lifecycle and middlewares.
-- `docs/contribute/` covers development, sandbox, and release instructions.
+- `docs/contribute/` covers development, sandbox, live canary, and release
+  instructions.
 - `docs/changelog.md` and `docs/contributors.md` track project history.
 
 See the [contributors](../contributors.md) page for the people behind
@@ -104,6 +105,7 @@ request, check that it meets these guidelines:
 :maxdepth: 1
 :hidden:
 sandbox
+live-canary
 release
 ```
 

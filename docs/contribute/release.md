@@ -12,13 +12,16 @@ To release the package, exercise those steps:
    entries under the new version heading and updating the comparison links.
    Commit the file using a commit message like `Release v4.1.1`.
 
-2. Create a tag using the new version, including a `v` prefix:
+2. {ref}`Run the live canary by hand <live-canary>` on `main`, and check that it
+   passes. No other CI run calls live OPS.
+
+3. Create a tag using the new version, including a `v` prefix:
 
    ```shell
    git tag v4.1.1
    ```
 
-3. Push to remote:
+4. Push to remote:
 
    ```shell
    git push && git push --tags

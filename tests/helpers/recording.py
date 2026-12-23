@@ -173,19 +173,19 @@ def find_violations(path):
     return violations
 
 
-def _is_login(uri):
+def is_login(uri):
     """Tell whether the URI is the OPS login, which returns a token."""
     return uri.endswith("/auth/accesstoken")
 
 
 def _is_failed_login(uri, response):
     """Tell whether OPS refused a login."""
-    return _is_login(uri) and response["status"]["code"] >= 400
+    return is_login(uri) and response["status"]["code"] >= 400
 
 
 def _trim_body(uri, body, content_type):
     """Trim a body by its service, or raise `ValueError` without a rule for it."""
-    if _is_login(uri):
+    if is_login(uri):
         return _trim_token(body)
     if "/rest-services/published-data/images" in uri:
         if not content_type.endswith("/tiff"):
