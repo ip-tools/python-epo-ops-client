@@ -344,7 +344,13 @@ class Client(object):
         return self._check_for_rejection(response)
 
     def _make_request(
-        self, url, data, extra_headers=None, params=None, use_get=False
+        self,
+        url,
+        data,
+        extra_headers=None,
+        params=None,
+        use_get=False,
+        is_retry=False,
     ):
         token = "Bearer {0}".format(self.access_token.token)
         headers = {
@@ -360,7 +366,16 @@ class Client(object):
         response = request_method(
             url, data=data, headers=headers, params=params
         )
-        response = self._check_for_expired_token(response)
+        if not is_retry and self._is_token_expired(response):
+            self._acquire_token()
+            return self._make_request(
+                url,
+                data,
+                extra_headers,
+                params=params,
+                use_get=use_get,
+                is_retry=True,
+            )
         response = self._check_for_rejection(response)
         if self.raise_for_status:
             response.raise_for_status()
@@ -425,15 +440,10 @@ class Client(object):
             params=params,
         )
 
-    def _check_for_expired_token(self, response):
+    def _is_token_expired(self, response):
         if response.status_code != requests.codes.bad:
-            return response
+            return False
 
         # FIXME: S314 Using `xml` to parse untrusted data is known to be vulnerable to XML attacks; use `defusedxml` equivalents
         message = ET.fromstring(response.content)  # noqa: S314
-        if message.findtext("message") == "invalid_access_token":
-            self._acquire_token()
-            response = self._make_request(
-                response.request.url, response.request.body
-            )
-        return response
+        return message.findtext("message") == "invalid_access_token"

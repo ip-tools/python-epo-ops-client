@@ -32,12 +32,11 @@ middleware processing, and OPS response handling before returning a
 The client requests a token from the OPS authentication endpoint with the
 `client_credentials` grant type. If OPS responds with HTTP 400 and an
 `invalid_access_token` message, the client acquires a new token and retries the
-request. Each such response triggers another renewal and retry, so there is no
-fixed retry limit.
+request once. If OPS rejects the new token too, the client handles that response
+like any other HTTP 400 error.
 
-The retry does not preserve original request options: a `family` request,
-which normally uses GET, is retried as POST, and an image retry drops the
-`Accept` header override used for the image format.
+The retry repeats the original request with the new token. It keeps the HTTP
+method, the search range, and the image format.
 
 ## Quota, throttling, and HTTP errors
 
@@ -62,9 +61,11 @@ false, because the rejection check runs before that flag is consulted.
 
 All other non-success responses raise `requests.HTTPError` when
 `raise_for_status` is true. Pass `raise_for_status=False` to inspect the
-response status yourself. For an HTTP 400 response with a non-XML body,
-`_check_for_expired_token` raises `xml.etree.ElementTree.ParseError` before
-`raise_for_status` is consulted, including when the flag is false.
+response status yourself. When the first attempt gets an HTTP 400 response with
+a non-XML body, `_is_token_expired` raises `xml.etree.ElementTree.ParseError`
+before `raise_for_status` is consulted, including when the flag is false. The
+client does not parse the response to the retry, so that response follows
+`raise_for_status`.
 
 ## Middleware ordering
 
