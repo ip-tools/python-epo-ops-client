@@ -24,7 +24,7 @@ and this project adheres to
   `InvalidReferenceType`, `InvalidEndpoint`, `InvalidConstituent`, and
   `InvalidRange`. Catch `InvalidInput` to handle every request validation
   error. Existing `except ValueError` code keeps working.
-- Search ranges and image page numbers accept integer-compatible types.
+- Accepted integer-compatible types for search ranges and image page numbers.
 - Added auto-generated API reference documentation using `sphinx-autodoc2`,
   backed by concise docstrings for the public API.
 - Added the `sphinx-llm` Sphinx addon to publish Markdown versions of pages
@@ -40,14 +40,16 @@ and this project adheres to
 
 ### Changed
 
-- **Breaking changes:** the client used to send the following calls to OPS.
-  They now raise `epo_ops.exceptions.InvalidInput`, or one of its subclasses,
-  before any request is made:
+- **Breaking changes:** rejected the following calls before any request is
+  made. They now raise `epo_ops.exceptions.InvalidInput`, or one of its
+  subclasses. The client used to send them to OPS, except where noted:
   - `Original` input to `family()`, `legal()`, `published_data()`, and
     `register()`.
   - `Docdb` input to `register()`, which accepts only `Epodoc`.
   - A list of documents passed to `family()`, `legal()`, `number()`, or
-    `register()`. Only `published_data()` accepts bulk input.
+    `register()`. Only `published_data()` accepts bulk input. Before, only
+    `legal()` and `register()` sent the list; `family()` raised
+    `AttributeError` and `number()` raised `KeyError`.
   - A multiple-document `Docdb` passed to `family()`, `legal()`, or
     `number()`, because these services accept only one document per request.
     A `Docdb` built from a one-item list is still accepted.
@@ -55,12 +57,19 @@ and this project adheres to
     more than 100 documents.
   - Numeric strings as search range bounds or image page numbers, such as
     `published_data_search(cql, "1", "25")`. Pass integers instead.
+  - Search ranges that start below 1, end before they start, hold more than 100
+    results, or use other non-integer bounds such as `1.0`.
+  - Image page numbers that are below 1, `None`, or another non-integer, and
+    empty image paths.
+  - Empty, blank, `None`, or `bytes` CQL queries.
+  - `constituents` that are not a list or tuple, such as a set, a generator, or
+    an empty string.
   - Reference types, endpoints, and constituents outside the documented
     lists, and constituents on a `published_data()` endpoint other than
     `biblio` or `equivalents`. The `full cycle` constituent spelling, previously
     listed in the `published_data()` docstring, is rejected; use `full-cycle`.
-- `published_data(endpoint=None)` now requests the `biblio` endpoint. Before,
-  the `None` was dropped and the URL had no endpoint segment.
+- Changed `published_data(endpoint=None)` to request the `biblio` endpoint.
+  Before, the `None` was dropped and the URL had no endpoint segment.
 - **Possible breaking changes:** used `platformdirs` for the default `SQLite`
   throttle storage and `Dogpile` cache paths, and a `portalocker`-based file
   lock for the `Dogpile` DBM backend, so the default client works on Windows.
