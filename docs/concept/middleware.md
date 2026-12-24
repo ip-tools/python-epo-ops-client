@@ -53,7 +53,8 @@ client = epo_ops.Client(
 ## Custom middleware
 
 Subclass `epo_ops.middlewares.Middleware` to add behavior to the request or
-response path. The base methods pass requests and responses through unchanged:
+response path. Implement both `process_request` and `process_response`; the base
+class raises `NotImplementedError` for each:
 
 ```python
 from epo_ops.middlewares import Middleware
@@ -65,6 +66,9 @@ class RequestLogger(Middleware):
     def process_request(self, env, url, data, **kwargs):
         print(env["method"], url)
         return url, data, kwargs
+
+    def process_response(self, env, response):
+        return response
 ```
 
 Pass instances to the `middlewares` argument of `epo_ops.Client` alongside the
