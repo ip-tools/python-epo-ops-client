@@ -51,7 +51,9 @@ dependencies = [
   "dogpile.cache>=1.1,<1.6",
   "importlib-metadata; python_version<'3.8'",
   "platformdirs<5",
-  "portalocker>=2.4,<3",
+  "portalocker>=2.4,<5",
+  # Since version 4, shared locks on Windows need the `win32` extra.
+  "portalocker[win32]>=2.4,<5; sys_platform=='win32'",
   "python-dateutil<5",
   "requests>=2.27,<3",
   "six<2",
