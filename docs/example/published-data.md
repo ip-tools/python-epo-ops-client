@@ -6,8 +6,12 @@
 Retrieve bibliographic data, descriptions, claims, citations, and search results.
 :::
 
-The examples on this page use the `client`, `Docdb`, and `Epodoc` imports from
-the {ref}`Examples overview <examples>`.
+```python
+import epo_ops
+from epo_ops.models import Docdb, Epodoc
+
+client = epo_ops.Client(key="abc", secret="xyz")
+```
 
 ## Bibliography
 

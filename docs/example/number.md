@@ -6,14 +6,16 @@
 Convert patent numbers between original, Docdb, and Epodoc formats.
 :::
 
-The examples on this page use the `client` and `Original` imports from the
-{ref}`Examples overview <examples>`.
-
 Convert a patent number between original, Docdb, and Epodoc formats. Include
 the date of publication when possible because number formatting can vary by
 date:
 
 ```python
+import epo_ops
+from epo_ops.models import Original
+
+client = epo_ops.Client(key="abc", secret="xyz")
+
 to_docdb = client.number(
     reference_type="application",
     input=Original("2006-147056", country_code="JP", kind_code="A"),

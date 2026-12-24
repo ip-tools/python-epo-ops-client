@@ -6,12 +6,14 @@
 Retrieve and search European Patent Register entries.
 :::
 
-The examples on this page use the `client` and `Epodoc` imports from the
-{ref}`Examples overview <examples>`.
-
 Retrieve European Patent Register data for an `Epodoc` identifier:
 
 ```python
+import epo_ops
+from epo_ops.models import Epodoc
+
+client = epo_ops.Client(key="abc", secret="xyz")
+
 register = client.register(
     reference_type="publication",
     input=Epodoc("EP1000000"),

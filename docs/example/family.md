@@ -6,8 +6,12 @@
 Retrieve extended patent family members for a document.
 :::
 
-The examples on this page use the `client` and `Docdb` imports from the
-{ref}`Examples overview <examples>`.
+```python
+import epo_ops
+from epo_ops.models import Docdb
+
+client = epo_ops.Client(key="abc", secret="xyz")
+```
 
 Retrieve the extended patent family (INPADOC family) for a document:
 

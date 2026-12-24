@@ -6,13 +6,12 @@
 Handle HTTP failures, OPS quota limits, and throttling rejections.
 :::
 
-The examples on this page use the `client` and `Docdb` imports from the
-{ref}`Examples overview <examples>`.
-
 By default, non-success responses raise `requests.HTTPError`. OPS quota errors
 raise dedicated subclasses from `epo_ops.exceptions`:
 
 ```python
+import epo_ops
+from epo_ops.models import Docdb
 from requests.exceptions import HTTPError
 
 from epo_ops.exceptions import (
@@ -20,6 +19,8 @@ from epo_ops.exceptions import (
     RegisteredQuotaPerWeekExceeded,
     ThrottlingControlQuotaExceeded,
 )
+
+client = epo_ops.Client(key="abc", secret="xyz")
 
 try:
     response = client.published_data(
