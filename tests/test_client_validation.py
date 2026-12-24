@@ -304,6 +304,26 @@ def test_constituents_must_be_a_list(client, invalid_constituents):
         )
 
 
+def test_single_string_constituent_suggests_a_list(client):
+    with pytest.raises(InvalidConstituent) as excinfo:
+        client.published_data("publication", DOCDB, constituents="biblio")
+
+    assert "did you mean constituents=['biblio']?" in str(excinfo.value)
+
+
+@pytest.mark.parametrize("constituents", ["", "foo", "biblio,abstract"])
+def test_unsupported_string_constituent_gets_no_suggestion(
+    client, constituents
+):
+    with pytest.raises(
+        InvalidConstituent, match="must be a list of strings"
+    ) as excinfo:
+        client.published_data("publication", DOCDB, constituents=constituents)
+
+    assert "got {0!r}".format(constituents) in str(excinfo.value)
+    assert "did you mean" not in str(excinfo.value)
+
+
 def test_constituents_must_be_strings(client):
     with pytest.raises(
         InvalidConstituent, match="each constituent must be a string"
@@ -445,6 +465,11 @@ def test_search_requires_cql(client, cql):
         MissingRequiredValue, match="cql must be a non-empty string"
     ):
         client.register_search(cql)
+
+
+def test_search_reports_rejected_cql(client):
+    with pytest.raises(MissingRequiredValue, match="got b'ti=x'"):
+        client.published_data_search(b"ti=x")
 
 
 @pytest.mark.parametrize(

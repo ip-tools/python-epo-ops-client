@@ -219,12 +219,7 @@ class Validator(object):
         if constituents is None:
             return None
         if isinstance(constituents, str):
-            raise exceptions.InvalidConstituent(
-                "constituents must be a list of strings, not a single "
-                "string; did you mean constituents=[{0!r}]?".format(
-                    constituents
-                )
-            )
+            self._single_string_constituents(constituents, allowed)
         if not isinstance(constituents, (list, tuple)):
             raise exceptions.InvalidConstituent(
                 "constituents must be a list of strings; got {0!r}".format(
@@ -245,6 +240,18 @@ class Validator(object):
                     constituent, allowed, service, endpoint
                 )
         return values
+
+    @staticmethod
+    def _single_string_constituents(constituents, allowed):
+        """Raise an error for a string passed instead of a list."""
+        message = (
+            "constituents must be a list of strings, not a single "
+            "string; got {0!r}"
+        )
+        # Suggest only a call that would pass validation.
+        if constituents in allowed:
+            message += "; did you mean constituents=[{0!r}]?"
+        raise exceptions.InvalidConstituent(message.format(constituents))
 
     def _invalid_constituent(
         self, constituent, allowed, service, endpoint=None
@@ -341,7 +348,7 @@ class Validator(object):
         """Validate a non-empty CQL query string."""
         if not self._non_empty_str(cql):
             raise exceptions.MissingRequiredValue(
-                "cql must be a non-empty string"
+                "cql must be a non-empty string; got {0!r}".format(cql)
             )
 
     def search_range(self, range_begin, range_end):
