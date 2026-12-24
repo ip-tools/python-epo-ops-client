@@ -27,10 +27,9 @@ To release the package, exercise those steps:
    git push && git push --tags
    ```
 
-For local packaging checks, the Makefile also provides:
+For publishing packages, the `poe` tasks also provide:
 
 ```shell
-make sdist          # build a source distribution
-make release-test   # build and upload to TestPyPI
-make release        # build and upload to PyPI
+poe release-test   # build and upload to TestPyPI
+poe release        # build and upload to PyPI
 ```

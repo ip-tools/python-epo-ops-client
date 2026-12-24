@@ -66,18 +66,12 @@ jobs:
         python-version: ${{ matrix.python-version }}
         version: "latest"
 
-    # Tests need neither the docs nor the develop dependencies.
+    # Tests need only the test dependencies and Poe the Poet.
     - name: Setup project
-      run: uv pip install --editable=".[test]"
+      run: uv pip install --editable=".[test]" "poethepoet<1"
 
     - name: Run tests
-      shell: bash
-      run: |
-        if [ "$RUNNER_OS" = "Windows" ]; then
-          pytest
-        else
-          make test-ci
-        fi
+      run: poe test-ci
 
     # https://github.com/codecov/codecov-action
     # A Codecov problem fails the job, so upload only from the oldest and newest versions.

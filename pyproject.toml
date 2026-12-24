@@ -62,6 +62,7 @@ dependencies = [
 [project.optional-dependencies]
 develop = [
   "build",
+  "poethepoet<1",
   "pyproject-fmt<3",
   "ruff==0.17.*; python_version >= '3.7'",
   "twine<8",
@@ -191,6 +192,42 @@ ini_options.markers = [
 ini_options.xfail_strict = true
 ini_options.log_level = "DEBUG"
 ini_options.log_cli_level = "DEBUG"
+
+[tool.poe]
+tasks.check = [ "lint", "test" ]
+tasks.check-ci = [ "lint", "test-ci" ]
+tasks.docs-autobuild = { cmd = "sphinx-autobuild --open-browser docs docs/_build" }
+tasks.docs-html = { cmd = "sphinx-build -W --keep-going docs docs/_build" }
+tasks.docs-linkcheck = { cmd = "sphinx-build -j auto -W --keep-going -b linkcheck docs docs/_build" }
+tasks.format = [
+  { cmd = "pyproject-fmt --keep-full-version pyproject.toml" },
+  { cmd = "ruff format ." },
+  # Configure Ruff not to auto-fix (remove!):
+  # Ignore unused imports (F401), unused variables (F841), `print` statements (T201), and commented-out code (ERA001).
+  { cmd = "ruff check --fix --ignore=ERA --ignore=F401 --ignore=F841 --ignore=T20 --ignore=ERA001 ." },
+]
+tasks.install-develop = { cmd = "pip install --use-pep517 --prefer-binary --editable='.[develop,docs,test]'" }
+tasks.lint = [
+  { cmd = "ruff check ." },
+  { cmd = "ruff format --check ." },
+]
+tasks.record = { cmd = "pytest --record-mode=rewrite" }
+tasks.release = [
+  "release-clean",
+  { cmd = "python -m build" },
+  { cmd = "twine check dist/*" },
+  { cmd = "twine upload --repository pypi dist/*" },
+]
+tasks.release-clean = { cmd = "python -c \"import shutil; [shutil.rmtree(path, ignore_errors=True) for path in ('build', 'dist')]\"" }
+tasks.release-test = [
+  "release-clean",
+  { cmd = "python -m build" },
+  { cmd = "twine check dist/*" },
+  { cmd = "twine upload --repository testpypi dist/*" },
+]
+tasks.test = { cmd = "pytest --lf" }
+tasks.test-ci = { cmd = "pytest" }
+tasks.test-live = { cmd = "pytest -m live_canary --disable-recording" }
 
 [tool.versioningit]
 vcs.method = "git-archive"

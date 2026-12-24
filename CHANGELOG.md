@@ -43,6 +43,8 @@ and this project adheres to
 - Permitted `portalocker` 3 and 4. On Windows, the package now requests the
   `win32` extra, which the `Dogpile` file lock needs since `portalocker` 4. See
   [#256](https://github.com/ip-tools/python-epo-ops-client/issues/256).
+- Replaced the root `Makefile` with `poe` tasks. See
+  [#240](https://github.com/ip-tools/python-epo-ops-client/discussions/240).
 
 ### Fixed
 

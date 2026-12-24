@@ -30,7 +30,7 @@ git clone https://github.com/ip-tools/python-epo-ops-client
 cd python-epo-ops-client
 python3 -m venv .venv
 source .venv/bin/activate
-make install-develop
+pip install --use-pep517 --prefer-binary --editable='.[develop,docs,test]'
 ```
 
 See {ref}`Contributing <contributing>` and the {ref}`development sandbox

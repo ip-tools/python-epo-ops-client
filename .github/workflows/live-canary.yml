@@ -49,7 +49,7 @@ jobs:
         cache-dependency-path: 'pyproject.toml'
 
     - name: Setup project
-      run: make install-develop
+      run: python -m pip install --use-pep517 --prefer-binary --editable='.[develop,docs,test]'
 
     - name: Run tests
       id: tests
