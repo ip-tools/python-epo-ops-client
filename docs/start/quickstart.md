@@ -2,6 +2,10 @@
 
 # Quickstart
 
+:::{div} sd-text-muted
+Create a client and retrieve patent data from the EPO OPS API.
+:::
+
 This walkthrough creates an `epo_ops.Client` and retrieves published patent
 data from the EPO OPS API. You need an OPS account with a consumer key and
 secret from the [Developer's Area][developer's area].
@@ -9,7 +13,8 @@ secret from the [Developer's Area][developer's area].
 ## Before you begin
 
 1. {ref}`Install python-epo-ops-client <installation>`.
-2. Have your OPS consumer key and secret ready.
+2. {ref}`Register OPS credentials <ops-credentials>` and have your consumer
+   key and secret ready.
 
 ## Create a client
 
@@ -113,9 +118,9 @@ tokens are renewed automatically and the request is retried.
 - Read {ref}`How python-epo-ops-client works <how-it-works>` for the request
   lifecycle and error handling.
 - Explore the {ref}`Python API <python-api>` for all service methods and models.
-- Browse the {ref}`client method examples <api-examples>` for every OPS
-  service.
-- Enable caching with {ref}`Middlewares <middlewares>`.
+- Browse the {ref}`examples <examples>` for every OPS service.
+- Enable caching with {ref}`Cache <cache>` or tune throttling with
+  {ref}`Throttler <throttler>`.
 - See the [OPS guide][] or the [Developer's Area][] for service details.
 
 [developer's area]: https://developers.epo.org/ops-v3-2/apis

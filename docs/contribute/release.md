@@ -2,6 +2,10 @@
 
 # Release
 
+:::{div} sd-text-muted
+Tag a release and publish the package through GitHub Actions.
+:::
+
 Building Python packages and publishing to PyPI is automated using the GHA
 workflow `release-pypi.yml`. See the {ref}`contributing guidelines
 <contributing>` for the development environment.

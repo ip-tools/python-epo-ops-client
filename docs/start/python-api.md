@@ -2,6 +2,10 @@
 
 # Python API
 
+:::{div} sd-text-muted
+Reference for the Client class, service methods, identifier models, and errors.
+:::
+
 The `epo_ops.Client` class is the main entry point. It formats OPS requests,
 manages access tokens, and passes requests and responses through a middleware
 chain.
@@ -105,7 +109,8 @@ client = epo_ops.Client(
 )
 ```
 
-See {ref}`Middlewares <middlewares>` for the caching, throttling, and custom
-middleware contract. For complete code samples covering every service method,
-see {ref}`Client method examples <api-examples>`. The [generated API
+See {ref}`Middleware <middleware>` for the middleware contract, and the
+{ref}`Throttler <throttler>` and {ref}`Cache <cache>` features for throttling
+and caching configuration. For complete code samples covering every service
+method, see {ref}`Examples <examples>`. The [generated API
 reference](../apidocs/index.rst) documents every module, class, and method.

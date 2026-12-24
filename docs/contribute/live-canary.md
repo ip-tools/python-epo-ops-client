@@ -2,6 +2,10 @@
 
 # Live canary
 
+:::{div} sd-text-muted
+Run the weekly live OPS checks and handle failures.
+:::
+
 The live canary runs tests against live OPS, to notice when OPS changes. Other
 CI runs replay {ref}`recorded OPS responses <development-sandbox>`, so they
 cannot notice. The workflow is `live-canary.yml`. No pull request or release

@@ -52,7 +52,7 @@ html_theme = "furo"
 # further.  For a list of options available for each theme, see the
 # documentation.
 
-html_title = "python-epo-ops-client"
+html_title = "EPO OPS Client"
 
 html_theme_options = {
     "sidebar_hide_name": False,
@@ -222,6 +222,7 @@ html_show_sourcelink = True
 
 linkcheck_ignore = [
     # EPO developer portal rejects automated link checks with HTTP 403.
+    r"https://developers\.epo\.org/home-page",
     r"https://developers\.epo\.org/user/register",
     r"https://developers\.epo\.org/ops-v3-2/apis",
     # GitHub often rate-limits this page, and Sphinx then sleeps for a minute.
