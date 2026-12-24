@@ -46,17 +46,17 @@ jobs:
 
       - name: Install requirements
         run: |
-          python -m pip install --use-pep517 --prefer-binary --editable='.[docs]'
+          python -m pip install --use-pep517 --prefer-binary --editable='.[docs]' 'poethepoet<1'
 
       - name: Build documentation
         # Fail on Sphinx warnings such as broken references and malformed toctrees.
-        run: make docs-html
+        run: poe docs-html
 
       - name: Run link checker
         # Retry the whole check a few times to tolerate transient external outages.
         run: |
           for attempt in 1 2 3; do
-            make docs-linkcheck && exit 0
+            poe docs-linkcheck && exit 0
             echo "::warning::linkcheck attempt ${attempt} failed; retrying in 30s"
             sleep 30
           done

@@ -20,7 +20,7 @@ These guidelines apply to the whole repository.
 ### Commands
 
 Set up the environment as `docs/contribute/sandbox.md` describes. Use the
-Makefile targets instead of ad-hoc invocations: `make help` lists them, and
+`poe` tasks instead of ad-hoc invocations: `poe -h` lists them, and
 `docs/contribute/index.md` explains the everyday ones. Live runs need OPS
 credentials; see [Tests](#tests).
 
@@ -100,8 +100,8 @@ CHANGELOG.md                      Release notes
 - **Code style.** Match the surrounding code. Use dataclasses only once the
   oldest supported Python has them (3.7 and later); until then use plain
   classes, as the existing models do.
-- **Environment.** Work in the activated `.venv` with `make install-develop`,
-  as `docs/contribute/sandbox.md` describes, instead of `uv run`.
+- **Environment.** Work in the activated `.venv` with the `poe` tasks, as
+  `docs/contribute/sandbox.md` describes, instead of `uv run`.
 - **Commits.** Scopes name the touched area, such as `api`, `models`,
   `middleware`, `throttle`, `cache`, `docs`, or `project`. Release commits are
   the exception to conventional commits: they use `Release vX.Y.Z`. Keep the PR
@@ -120,8 +120,8 @@ CHANGELOG.md                      Release notes
 - `pytest` replays recorded OPS responses and blocks the network, even when OPS
   credentials are set. Tests that replay use the `default_client` fixture and the
   `vcr` marker. Their recording files live in `tests/cassettes/`.
-- `--disable-recording` (`make test-live`) and `--record-mode=rewrite`
-  (`make record T=<selection>`) call live OPS and spend quota. Only these runs
+- `--disable-recording` (`poe test-live`) and `--record-mode=rewrite`
+  (`poe record <selection>`) call live OPS and spend quota. Only these runs
   read `OPS_KEY` and `OPS_SECRET`, from the environment or `.env`. Run them only
   when the user asks for it.
 - Never edit a recording file by hand. `tests/helpers/recording.py` holds the
@@ -134,8 +134,8 @@ CHANGELOG.md                      Release notes
   middlewares or options. Tests of models and helpers need no `Client`. Prefer
   these tests for new behavior.
 - Do not hard-code credentials in tests.
-- `pyproject.toml` configures pytest with coverage reporting. `make test` reruns
-  the last failed tests, or the full suite when none failed; use `make test-ci`
+- `pyproject.toml` configures pytest with coverage reporting. `poe test` reruns
+  the last failed tests, or the full suite when none failed; use `poe test-ci`
   or plain `pytest` for the full suite.
 - Keep tests deterministic. Record a test again when its request, its keep list,
   or OPS itself changes. See `docs/contribute/sandbox.md`.
@@ -144,7 +144,7 @@ CHANGELOG.md                      Release notes
 
 - Documentation is MyST Markdown built with Sphinx under `docs/`, plus
   `README.md`. The `docs` extra installs the Sphinx toolchain; build with
-  `make docs-html`.
+  `poe docs-html`.
 - Update `README.md` and the affected handbook pages for user-facing API,
   feature, and configuration changes.
 - Update `docs/contribute/sandbox.md` for environment or test setup changes,
@@ -163,7 +163,7 @@ CHANGELOG.md                      Release notes
 
 ### Before Finishing
 
-- Run `make lint` and the relevant tests. Use `make check-ci` when the changed
+- Run `poe lint` and the relevant tests. Use `poe check-ci` when the changed
   surface warrants a full lint and test pass.
 - Do not default to the full suite or repeat a passing check. When a change needs
   a new recording and you cannot record it, report that.

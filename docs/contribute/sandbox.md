@@ -26,7 +26,7 @@ submit changes in a pull request, see the {ref}`contributing guidelines
 3. Install the required Python packages into the development sandbox:
 
    ```shell
-   make install-develop
+   pip install --use-pep517 --prefer-binary --editable='.[develop,docs,test]'
    ```
 
 ## Software tests
@@ -43,7 +43,7 @@ run tests live. Other test runs work without one.
 ### Basics
 
 ```shell
-make check
+poe check
 ```
 
 The software tests replay recorded OPS responses. They need no OPS account and
@@ -52,8 +52,8 @@ credentials.
 
 ### Advanced usage
 
-Run either the linter or the software tests exclusively with `make lint` and
-`make test-ci`. To focus on specific parts of the code base, run a subset of
+Run either the linter or the software tests exclusively with `poe lint` and
+`poe test-ci`. To focus on specific parts of the code base, run a subset of
 the software tests with pytest:
 
 Run all tests in a specific module:
@@ -74,7 +74,7 @@ See {ref}`Release <release>` for the release checklist.
 
 Tests that use the `default_client` fixture replay OPS responses from a
 recording file. The tools are [pytest-recording] and [VCR.py], and
-`make install-develop` installs both.
+the `test` extra installs both.
 
 #### Define OPS credentials
 
@@ -104,11 +104,14 @@ fails until a maintainer records the file and pushes it.
    and counts against your quota.
 
    ```shell
-   make record T=tests/test_api.py::test_family
+   poe record tests/test_api.py::test_family
    ```
 
    The recording file lands in `tests/cassettes/<module>/<test>.yaml`, and
-   replaces an existing one. `T` takes any pytest selection.
+   replaces an existing one. Arguments are passed to pytest, so any selection
+   works. Running `poe record` without arguments records the full test suite,
+   which calls live OPS for every recorded test, spends quota, and rewrites all
+   recording files.
 
 3. Check the recording file against the rules:
 
@@ -134,7 +137,7 @@ Recording files do not expire.
 #### Run tests against live OPS
 
 ```shell
-make test-live
+poe test-live
 ```
 
 This runs the tests marked `live_canary`: the ones that check what only live OPS
