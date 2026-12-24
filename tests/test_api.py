@@ -7,7 +7,6 @@ from platformdirs import user_state_dir
 from pytest import raises, warns
 
 from epo_ops.api import Client
-from epo_ops.exceptions import InvalidNumberConversion
 from epo_ops.middlewares.throttle.storages import sqlite
 from epo_ops.models import Docdb
 
@@ -25,7 +24,6 @@ from .helpers.api_helpers import (
     assert_register_search_success,
     assert_register_search_with_range_success,
     assert_register_success,
-    issue_number_request,
 )
 
 
@@ -160,12 +158,6 @@ def test_register_search_with_range(default_client):
 @pytest.mark.vcr
 def test_number_service(default_client):
     assert_number_service_success(default_client)
-
-
-@responses.activate
-def test_invalid_number_conversions(offline_client):
-    with raises(InvalidNumberConversion):
-        issue_number_request(offline_client, "original")
 
 
 @pytest.mark.live_canary

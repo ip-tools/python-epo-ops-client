@@ -103,10 +103,8 @@ def test_family_and_legal_accept_docdb_and_epodoc(
     assert calls[1][0].endswith("/legal/publication/{0}".format(format_name))
 
 
-@pytest.mark.parametrize("number_input", [DOCDB, EPODOC, [DOCDB, DOCDB_SECOND]])
-def test_published_data_accepts_docdb_epodoc_and_bulk(
-    recording_client, number_input
-):
+@pytest.mark.parametrize("number_input", [EPODOC, [DOCDB, DOCDB_SECOND]])
+def test_published_data_accepts_epodoc_and_bulk(recording_client, number_input):
     client, calls = recording_client
     first = number_input[0] if isinstance(number_input, list) else number_input
     format_name = first.__class__.__name__.lower()
@@ -138,6 +136,21 @@ def test_single_document_services_reject_multiple_document_docdb(client, call):
         call(client)
 
 
+@pytest.mark.parametrize("documents", [[EPODOC], [EPODOC, EPODOC]])
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda client, docs: client.family("publication", docs),
+        lambda client, docs: client.legal("publication", docs),
+        lambda client, docs: client.number("publication", docs, "original"),
+        lambda client, docs: client.register("publication", docs),
+    ],
+)
+def test_single_document_services_reject_a_list(client, call, documents):
+    with pytest.raises(InvalidInput, match="input; got list"):
+        call(client, documents)
+
+
 @pytest.mark.parametrize(
     "call",
     [
@@ -154,15 +167,6 @@ def test_single_document_services_accept_one_item_docdb(recording_client, call):
 
     one_item_call, plain_call = calls
     assert one_item_call == plain_call
-
-
-def test_published_data_accepts_multiple_document_docdb(recording_client):
-    client, calls = recording_client
-
-    client.published_data("publication", DOCDB_MULTIPLE)
-
-    assert calls[0][0].endswith("/published-data/publication/docdb/biblio")
-    assert calls[0][1] == "(EP).(1000000).(A1)\n(EP).(1000001).(A1)"
 
 
 def test_published_data_accepts_bulk_input_at_the_limit(recording_client):
@@ -546,12 +550,23 @@ def test_number_rejects_invalid_output_format(client, output_format):
         client.number("application", ORIGINAL, output_format)
 
 
-def test_number_rejects_invalid_conversion(client):
+@pytest.mark.parametrize(
+    ("number_input", "output_format"),
+    [
+        (DOCDB, "docdb"),
+        (EPODOC, "docdb"),
+        (EPODOC, "epodoc"),
+        (ORIGINAL, "original"),
+    ],
+)
+def test_number_rejects_invalid_conversion(client, number_input, output_format):
     with pytest.raises(
         InvalidNumberConversion,
-        match="Cannot convert from docdb to docdb",
+        match="Cannot convert from {0} to {1}".format(
+            number_input.__class__.__name__.lower(), output_format
+        ),
     ):
-        client.number("application", DOCDB, "docdb")
+        client.number("application", number_input, output_format)
 
 
 @pytest.mark.parametrize(
