@@ -199,7 +199,9 @@ class Client(object):
         :param reference_type: One of ``publication``, ``application``, or
             ``priority``.
         :param input: Document number as ``Docdb`` or ``Epodoc``; not
-            ``Original``.
+            ``Original``. Bulk input, as a list of documents or a
+            multiple-document ``Docdb``, holds at most 100 documents, all in
+            one format.
         :param endpoint: One of ``biblio``, ``equivalents``, ``full-cycle``,
             ``abstract``, ``claims``, ``description``, ``fulltext``, or
             ``images``.
@@ -238,7 +240,8 @@ class Client(object):
 
         :param cql: Common Query Language query string.
         :param range_begin: First result number.
-        :param range_end: Last result number.
+        :param range_end: Last result number. A range holds at most 100
+            results.
         :param constituents: Optional list of ``abstract``, ``biblio``, and/or
             ``full-cycle``.
         :returns: The OPS response.
@@ -296,7 +299,8 @@ class Client(object):
 
         :param cql: Common Query Language query string.
         :param range_begin: First result number.
-        :param range_end: Last result number.
+        :param range_end: Last result number. A range holds at most 100
+            results.
         :returns: The OPS response.
         """
         self.validate.cql(cql)
