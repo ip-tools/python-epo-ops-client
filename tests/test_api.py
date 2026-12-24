@@ -65,15 +65,19 @@ def test_family_legal(default_client):
 
 def test_family_warns_when_endpoint_is_provided(recording_client):
     client, calls = recording_client
+    document = Docdb("1000000", "EP", "A1")
 
     with warns(DeprecationWarning, match="endpoint"):
         client.family(
             "publication",
-            Docdb("1000000", "EP", "A1"),
+            document,
             endpoint="legal",
         )
 
-    assert "/family/publication/docdb/" in calls[0][0]
+    assert calls[0][0] == (
+        "https://ops.epo.org/3.2/rest-services/family/publication/docdb/"
+        + document.as_api_input()
+    )
 
 
 @pytest.mark.live_canary
