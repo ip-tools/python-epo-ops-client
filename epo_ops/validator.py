@@ -74,12 +74,12 @@ class Validator(object):
         )
 
     @staticmethod
-    def format_allowed(values):
+    def _format_allowed(values):
         """Format allowed string values for error messages."""
         return ", ".join(repr(value) for value in values)
 
     @staticmethod
-    def format_input_types(allowed_types):
+    def _format_input_types(allowed_types):
         """Format allowed document classes for error messages."""
         names = [model.__name__ for model in allowed_types]
         if len(names) == 1:
@@ -87,7 +87,7 @@ class Validator(object):
         return "{0} or {1}".format(", ".join(names[:-1]), names[-1])
 
     @staticmethod
-    def as_int(value):
+    def _as_int(value):
         """Return the integer index for a value, or None when invalid."""
         if isinstance(value, bool):
             return None
@@ -97,7 +97,7 @@ class Validator(object):
             return None
 
     @staticmethod
-    def is_multiple_document_input(document):
+    def _is_multiple_document_input(document):
         """Return whether a Docdb holds more than one document."""
         return (
             isinstance(document, Docdb)
@@ -106,7 +106,7 @@ class Validator(object):
         )
 
     @staticmethod
-    def non_empty_str(value):
+    def _non_empty_str(value):
         """Return whether a value is a non-empty string."""
         return isinstance(value, str) and bool(value.strip())
 
@@ -115,7 +115,7 @@ class Validator(object):
         if reference_type not in REFERENCE_TYPES:
             raise exceptions.InvalidReferenceType(
                 "reference_type must be one of {0}; got {1!r}".format(
-                    self.format_allowed(REFERENCE_TYPES), reference_type
+                    self._format_allowed(REFERENCE_TYPES), reference_type
                 )
             )
 
@@ -135,7 +135,7 @@ class Validator(object):
 
         for item in documents:
             self.single_document_input(item, allowed_types, service)
-            if not allow_bulk and self.is_multiple_document_input(item):
+            if not allow_bulk and self._is_multiple_document_input(item):
                 raise exceptions.InvalidInput(
                     "The {0} service accepts a single document; got a "
                     "Docdb with {1} documents.".format(
@@ -146,7 +146,7 @@ class Validator(object):
         # A multiple-document Docdb counts once per document it holds.
         size = sum(
             len(item.data_points)
-            if self.is_multiple_document_input(item)
+            if self._is_multiple_document_input(item)
             else 1
             for item in documents
         )
@@ -161,7 +161,7 @@ class Validator(object):
         if len(formats) > 1:
             raise exceptions.InvalidInput(
                 "bulk input must use a single format; got {0}".format(
-                    self.format_allowed(sorted(formats))
+                    self._format_allowed(sorted(formats))
                 )
             )
 
@@ -177,14 +177,14 @@ class Validator(object):
                 "Use {1} input, or convert the number with "
                 "Client.number() first.".format(
                     service,
-                    self.format_input_types(allowed_types),
+                    self._format_input_types(allowed_types),
                 )
             )
         if not isinstance(document, allowed_types):
             raise exceptions.InvalidInput(
                 "The {0} service requires {1} input; got {2}.".format(
                     service,
-                    self.format_input_types(allowed_types),
+                    self._format_input_types(allowed_types),
                     type(document).__name__,
                 )
             )
@@ -241,12 +241,14 @@ class Validator(object):
                     )
                 )
             if constituent not in allowed:
-                self.invalid_constituent(
+                self._invalid_constituent(
                     constituent, allowed, service, endpoint
                 )
         return values
 
-    def invalid_constituent(self, constituent, allowed, service, endpoint=None):
+    def _invalid_constituent(
+        self, constituent, allowed, service, endpoint=None
+    ):
         """Raise an informative error for an unsupported constituent."""
         # Skip the hint when the caller already passed this endpoint.
         if (
@@ -264,7 +266,7 @@ class Validator(object):
             "Valid constituents are: {2}.".format(
                 service,
                 constituent,
-                self.format_allowed(allowed),
+                self._format_allowed(allowed),
             )
         )
 
@@ -291,7 +293,7 @@ class Validator(object):
         if endpoint not in PUBLISHED_DATA_ENDPOINTS:
             raise exceptions.InvalidEndpoint(
                 "endpoint must be one of {0}; got {1!r}".format(
-                    self.format_allowed(PUBLISHED_DATA_ENDPOINTS),
+                    self._format_allowed(PUBLISHED_DATA_ENDPOINTS),
                     endpoint,
                 )
             )
@@ -324,11 +326,11 @@ class Validator(object):
 
     def image_request(self, path, page):
         """Validate an image path and page number and return the page."""
-        if not self.non_empty_str(path):
+        if not self._non_empty_str(path):
             raise exceptions.MissingRequiredValue(
                 "path must be a non-empty string"
             )
-        normalized = self.as_int(page)
+        normalized = self._as_int(page)
         if normalized is None or normalized < 1:
             raise exceptions.InvalidRange(
                 "range must be a positive integer; got {0!r}".format(page)
@@ -337,15 +339,15 @@ class Validator(object):
 
     def cql(self, cql):
         """Validate a non-empty CQL query string."""
-        if not self.non_empty_str(cql):
+        if not self._non_empty_str(cql):
             raise exceptions.MissingRequiredValue(
                 "cql must be a non-empty string"
             )
 
     def search_range(self, range_begin, range_end):
         """Validate a search range and return its normalized bounds."""
-        begin = self.as_int(range_begin)
-        end = self.as_int(range_end)
+        begin = self._as_int(range_begin)
+        end = self._as_int(range_end)
         if begin is None:
             raise exceptions.InvalidRange(
                 "range_begin must be an integer; got {0!r}".format(range_begin)
@@ -377,7 +379,7 @@ class Validator(object):
         if output_format not in INPUT_FORMATS:
             raise exceptions.InvalidNumberConversion(
                 "output_format must be one of {0}; got {1!r}".format(
-                    self.format_allowed(INPUT_FORMATS), output_format
+                    self._format_allowed(INPUT_FORMATS), output_format
                 )
             )
 
