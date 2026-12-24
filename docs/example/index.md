@@ -60,16 +60,16 @@ Retrieve and search European Patent Register entries.
 ::::{grid} 1 2 2 3
 :gutter: 3
 
+:::{grid-item-card} Error handling
+:link: example-errors
+:link-type: ref
+Handle HTTP failures, OPS quota limits, and throttling rejections.
+:::
+
 :::{grid-item-card} Response inspection
 :link: example-response
 :link-type: ref
 Inspect response headers, parse XML payloads, and request JSON responses.
-:::
-
-:::{grid-item-card} Errors
-:link: example-errors
-:link-type: ref
-Handle HTTP failures, OPS quota limits, and throttling rejections.
 :::
 ::::
 
@@ -82,6 +82,6 @@ family
 legal
 number
 register
-response
 errors
+response
 ```
