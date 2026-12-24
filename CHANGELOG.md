@@ -18,6 +18,10 @@ and this project adheres to
   and endpoint names such as `description` are rejected as constituents
   with a hint to use the `endpoint` argument instead (see
   [discussion #56](https://github.com/ip-tools/python-epo-ops-client/discussions/56)).
+  This can be a potentially breaking change that needs adjustments in
+  consumers of this package; see
+  [PatZilla pull request #302](https://github.com/ip-tools/patzilla/pull/302)
+  for an example.
 - Added the `epo_ops.exceptions.InvalidInput` base class, a `ValueError`
   subclass. `InvalidDate`, `MissingRequiredValue`, and
   `InvalidNumberConversion` now inherit from it, as do the new
