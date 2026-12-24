@@ -1,5 +1,9 @@
 # Contributors
 
+:::{div} sd-text-muted
+People who contributed to python-epo-ops-client.
+:::
+
 The following people contributed to the software in one way or another,
 thank you so much. The list is alphabetically sorted.
 

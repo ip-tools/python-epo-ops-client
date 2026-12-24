@@ -25,6 +25,10 @@ and this project adheres to
 
 ### Changed
 
+- Restructured the documentation into start, concept, feature, and example
+  sections, with a dedicated OPS credentials page, feature pages for the
+  throttler and cache, per-topic example pages, and muted page subtitles. See
+  [#259](https://github.com/ip-tools/python-epo-ops-client/issues/259).
 - **Possible breaking changes:** used `platformdirs` for the default `SQLite`
   throttle storage and `Dogpile` cache paths, and a `portalocker`-based file
   lock for the `Dogpile` DBM backend, so the default client works on Windows.

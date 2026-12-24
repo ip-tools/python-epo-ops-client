@@ -1,6 +1,6 @@
 (python-epo-ops-client)=
 
-# python-epo-ops-client
+# EPO OPS Client
 
 :::{div} sd-text-muted
 Python client for EPO OPS, the European Patent Office's Open Patent Services API.
@@ -69,9 +69,15 @@ Explore the `Client` methods, models, middleware options, and exceptions.
 :::
 
 :::{grid-item-card} Examples
-:link: api-examples
+:link: examples
 :link-type: ref
 See complete code examples for every OPS service method and response handling.
+:::
+
+:::{grid-item-card} OPS credentials
+:link: ops-credentials
+:link-type: ref
+Register an OPS account and obtain a consumer key and secret.
 :::
 ::::
 
@@ -79,13 +85,14 @@ See complete code examples for every OPS service method and response handling.
 
 - {ref}`How python-epo-ops-client works <how-it-works>` follows a request from
   client method to OPS response.
-- {ref}`Middlewares <middlewares>` explains throttling, Dogpile caching, and
-  custom middleware.
+- {ref}`Middleware <middleware>` explains the middleware contract, and the
+  {ref}`Throttler <throttler>` and {ref}`Cache <cache>` features describe
+  throttling and Dogpile caching.
 - The {ref}`Python API <python-api>` reference lists OPS service methods and
   identifier models, and the [generated API reference](apidocs/index.rst)
   documents every module, class, and method.
-- {ref}`Tutorials <tutorials>` include examples for published data, family,
-  legal, number, register, image, and search requests.
+- {ref}`Examples <examples>` include separate pages for published data,
+  images, family, legal, number, register, and error handling.
 - {ref}`Contributing <contributing>` covers development setup, checks, release
   steps, and the documentation build.
 - The [changelog](changelog.md) and [contributors](contributors.md) pages track
@@ -106,7 +113,8 @@ ecosystem, turtles all the way down. Kudos.
 :hidden:
 start/index
 concept/index
-tutorials/index
+feature/index
+example/index
 apidocs/index
 ```
 

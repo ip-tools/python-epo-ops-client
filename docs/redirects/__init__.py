@@ -8,7 +8,10 @@ URLs keep working.
 
 redirects = {
     "authors": "contributors.html",
+    "concept/middlewares": "concept/middleware.html",
     "contributing": "contribute/index.html",
     "release": "contribute/release.html",
     "sandbox": "contribute/sandbox.html",
+    "tutorials/examples": "example/index.html",
+    "tutorials/index": "example/index.html",
 }

@@ -52,7 +52,7 @@ html_theme = "furo"
 # further.  For a list of options available for each theme, see the
 # documentation.
 
-html_title = "python-epo-ops-client"
+html_title = "EPO OPS Client"
 
 html_theme_options = {
     "sidebar_hide_name": False,

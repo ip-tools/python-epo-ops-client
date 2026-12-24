@@ -2,6 +2,10 @@
 
 # Contributing
 
+:::{div} sd-text-muted
+Set up a development checkout, run checks, and submit changes.
+:::
+
 Contributions are welcome and credit is given to all contributors. Report bugs
 or propose features in the [issue tracker][Issues], or prepare a patch from a
 development checkout.
@@ -73,10 +77,13 @@ Changelog category.
 
 Documentation pages live under `docs/`:
 
-- `docs/start/` covers installation, quickstart, and the Python API.
+- `docs/start/` covers installation, OPS credentials, quickstart, and the
+  Python API.
 - `docs/apidocs/` is generated at build time by `sphinx-autodoc2` and should
   not be edited or committed.
-- `docs/concept/` explains the request lifecycle and middlewares.
+- `docs/concept/` explains the request lifecycle and middleware.
+- `docs/feature/` presents the throttler and cache features.
+- `docs/example/` contains per-topic code examples for the client methods.
 - `docs/contribute/` covers development, sandbox, live canary, and release
   instructions.
 - `docs/changelog.md` and `docs/contributors.md` track project history.

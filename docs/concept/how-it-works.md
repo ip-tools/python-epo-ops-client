@@ -2,6 +2,10 @@
 
 # How python-epo-ops-client works
 
+:::{div} sd-text-muted
+Follow an OPS request from client method to authenticated response.
+:::
+
 A service call flows through request formatting, token authentication,
 middleware processing, and OPS response handling before returning a
 `requests.Response`.
@@ -54,7 +58,7 @@ is temporary: back off and retry. The `Throttler` middleware records the
 `X-Throttling-Control` header before the exception is raised. A later request
 to a black service waits only if OPS also sent a `Retry-After` header. A
 request to any other service still waits its usual per-minute delay. See
-[Throttler](middlewares.md#throttler) for details.
+{ref}`Throttler <throttler>` for details.
 
 Quota and throttling exceptions are raised even when `raise_for_status` is
 false, because the rejection check runs before that flag is consulted.
@@ -72,7 +76,7 @@ client does not parse the response to the retry, so that response follows
 Requests are processed in the order middlewares are listed on the client, and
 responses are processed in reverse order. Caching middleware should usually be
 first so a cache hit can short-circuit the request and throttling logic. See
-{ref}`Middlewares <middlewares>` for details.
+{ref}`Middleware <middleware>` for details.
 
 ## Response payloads
 

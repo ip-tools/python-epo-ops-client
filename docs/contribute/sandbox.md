@@ -2,6 +2,10 @@
 
 # Development sandbox
 
+:::{div} sd-text-muted
+Set up the test sandbox, record OPS responses, and run live tests.
+:::
+
 This page describes how to set up `python-epo-ops-client` for local
 development and how to run the test suite. To learn how to fork the project and
 submit changes in a pull request, see the {ref}`contributing guidelines
@@ -34,11 +38,9 @@ submit changes in a pull request, see the {ref}`contributing guidelines
 ### OPS account setup
 
 You need an OPS account only to call live OPS, which means to record a test or to
-run tests live. Other test runs work without one.
-
-1. [Sign up for an OPS user login with EPO][ops registration].
-2. Create an app in the OPS Console, which provides a corresponding pair of
-   authentication credentials: the OPS application key and its secret.
+run tests live. Other test runs work without one. Follow
+{ref}`OPS credentials <ops-credentials>` to register an account and create an
+app with its consumer key and secret.
 
 ### Basics
 
@@ -191,7 +193,6 @@ print them again, so never share output from a run that used one.
 - **`untrimmed body` or `untrimmed headers`:** the file was edited by hand, or a
   keep list changed after the recording. Record the test again.
 
-[ops registration]: https://developers.epo.org/user/register
 [pytest-recording]: https://github.com/kiwicom/pytest-recording
 [trimming decision]: https://github.com/ip-tools/python-epo-ops-client/issues/204
 [vcr.py]: https://vcrpy.readthedocs.io/

@@ -90,11 +90,14 @@ Please visit the [quickstart documentation], or explore the
 [Python API reference], [concept pages], and [contributing documentation].
 
 - [Installation](https://python-epo-ops-client.readthedocs.io/start/install.html)
+- [OPS credentials](https://python-epo-ops-client.readthedocs.io/start/ops.html)
 - [Quickstart](https://python-epo-ops-client.readthedocs.io/start/quickstart.html)
 - [Python API](https://python-epo-ops-client.readthedocs.io/start/python-api.html)
 - [How it works](https://python-epo-ops-client.readthedocs.io/concept/how-it-works.html)
-- [Middlewares](https://python-epo-ops-client.readthedocs.io/concept/middlewares.html)
-- [Client method examples](https://python-epo-ops-client.readthedocs.io/tutorials/examples.html)
+- [Middleware](https://python-epo-ops-client.readthedocs.io/concept/middleware.html)
+- [Throttler](https://python-epo-ops-client.readthedocs.io/feature/throttler/)
+- [Cache](https://python-epo-ops-client.readthedocs.io/feature/cache/)
+- [Examples](https://python-epo-ops-client.readthedocs.io/example/)
 - [Changelog](https://python-epo-ops-client.readthedocs.io/changelog.html)
 
 ## Project
