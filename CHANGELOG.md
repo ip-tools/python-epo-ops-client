@@ -61,7 +61,7 @@ and this project adheres to
   `Authorization` header with the OPS access token, and the cache key includes
   the HTTP method. Delete cache files written by earlier versions to drop
   stored tokens; see the
-  [cache documentation](https://python-epo-ops-client.readthedocs.io/feature/cache/index.html)
+  [cache documentation](https://python-epo-ops-client.readthedocs.io/concept/middlewares.html#dogpile-cache)
   for default cache paths. Thanks, @dbolser.
 - Fixed a `DeprecationWarning` on Python 3.12 and later when the `SQLite`
   throttle storage saves a timestamp. Existing databases stay readable. See
