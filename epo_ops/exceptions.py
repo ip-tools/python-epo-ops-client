@@ -9,16 +9,36 @@ log = logging.getLogger(__name__)
 
 
 # Query errors
-class InvalidDate(ValueError):
+class InvalidInput(ValueError):
+    """Raised when input is not supported by the requested service."""
+
+
+class InvalidDate(InvalidInput):
     """Raised when a date is not a valid ``YYYYMMDD`` value."""
 
 
-class MissingRequiredValue(ValueError):
+class MissingRequiredValue(InvalidInput):
     """Raised when a required value is missing."""
 
 
+class InvalidReferenceType(InvalidInput):
+    """User supplied an invalid reference type."""
+
+
+class InvalidEndpoint(InvalidInput):
+    """User supplied an invalid endpoint."""
+
+
+class InvalidConstituent(InvalidInput):
+    """User supplied an invalid constituent."""
+
+
+class InvalidRange(InvalidInput):
+    """User supplied an invalid result range."""
+
+
 # Number service error
-class InvalidNumberConversion(ValueError):
+class InvalidNumberConversion(InvalidInput):
     """Raised for an unsupported patent number conversion."""
 
 

@@ -38,6 +38,7 @@ Dogpile cache middleware when repeated requests should be served locally.
 `python-epo-ops-client` abstracts away the complexities of accessing EPO OPS:
 
 - Format requests properly for OPS services and identifier models.
+- Reject invalid arguments before a request is sent.
 - Bubble up quota problems as proper HTTP errors.
 - Handle token authentication and renewals automatically.
 - Handle throttling properly with a one-minute rolling window.

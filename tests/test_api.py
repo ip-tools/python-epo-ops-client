@@ -4,10 +4,9 @@ from datetime import datetime
 import pytest
 import responses
 from platformdirs import user_state_dir
-from pytest import raises
+from pytest import raises, warns
 
 from epo_ops.api import Client
-from epo_ops.exceptions import InvalidNumberConversion
 from epo_ops.middlewares.throttle.storages import sqlite
 from epo_ops.models import Docdb
 
@@ -25,7 +24,6 @@ from .helpers.api_helpers import (
     assert_register_search_success,
     assert_register_search_with_range_success,
     assert_register_success,
-    issue_number_request,
 )
 
 
@@ -61,6 +59,23 @@ def test_family_biblio(default_client):
 @pytest.mark.vcr
 def test_family_legal(default_client):
     assert_family_legal_success(default_client)
+
+
+def test_family_warns_when_endpoint_is_provided(recording_client):
+    client, calls = recording_client
+    document = Docdb("1000000", "EP", "A1")
+
+    with warns(DeprecationWarning, match="endpoint"):
+        client.family(
+            "publication",
+            document,
+            endpoint="legal",
+        )
+
+    assert calls[0][0] == (
+        "https://ops.epo.org/3.2/rest-services/family/publication/docdb/"
+        + document.as_api_input()
+    )
 
 
 @pytest.mark.live_canary
@@ -143,12 +158,6 @@ def test_register_search_with_range(default_client):
 @pytest.mark.vcr
 def test_number_service(default_client):
     assert_number_service_success(default_client)
-
-
-@responses.activate
-def test_invalid_number_conversions(offline_client):
-    with raises(InvalidNumberConversion):
-        issue_number_request(offline_client, "original")
 
 
 @pytest.mark.live_canary

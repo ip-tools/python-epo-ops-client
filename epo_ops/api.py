@@ -13,6 +13,7 @@ from requests.exceptions import HTTPError
 from . import exceptions
 from .middlewares import Throttler
 from .models import AccessToken, Docdb, Epodoc, Original, Request
+from .validator import VALIDATOR
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +68,11 @@ class Client(object):
         self.raise_for_status = raise_for_status
         self._access_token = None
 
+    @property
+    def validate(self):
+        """Return the shared request validator."""
+        return VALIDATOR
+
     def family(
         self,
         reference_type: str,
@@ -83,6 +89,10 @@ class Client(object):
         :param constituents: Optional list of ``biblio`` and/or ``legal``.
         :returns: The OPS response.
         """
+        self.validate.reference_type(reference_type)
+        self.validate.family_input(input)
+        constituents = self.validate.family_constituents(constituents)
+
         if endpoint is not None:
             warnings.warn(
                 "The `endpoint` argument is not used in this context and will be removed.",
@@ -119,20 +129,23 @@ class Client(object):
         :param document_format: Image media type.
         :returns: The OPS response.
         """
-        return self._image_request(path, range, document_format)
+        page = self.validate.image_request(path, range)
+        return self._image_request(path, page, document_format)
 
     def legal(
         self,
         reference_type: str,
-        input: Union[Original, Docdb, Epodoc],
+        input: Union[Docdb, Epodoc],
     ) -> requests.Response:
         """Retrieve legal status data for a document.
 
         :param reference_type: One of ``publication``, ``application``, or
             ``priority``.
-        :param input: Document number as ``Original``, ``Docdb``, or ``Epodoc``.
+        :param input: Document number as ``Docdb`` or ``Epodoc``.
         :returns: The OPS response.
         """
+        self.validate.reference_type(reference_type)
+        self.validate.legal_input(input)
 
         return self._service_request(
             dict(
@@ -160,19 +173,8 @@ class Client(object):
             ``docdb``.
         :returns: The OPS response.
         """
-        possible_conversions = {
-            "docdb": ["original", "epodoc"],
-            "epodoc": ["original"],
-            "original": ["docdb", "epodoc"],
-        }
-        input_format = input.__class__.__name__.lower()
-
-        if output_format not in possible_conversions[input_format]:
-            raise exceptions.InvalidNumberConversion(
-                "Cannot convert from {0} to {1}".format(
-                    input_format, output_format
-                )
-            )
+        self.validate.reference_type(reference_type)
+        self.validate.number_conversion(input, output_format)
         return self._service_request(
             dict(
                 service=self.__number_path__,
@@ -197,14 +199,26 @@ class Client(object):
         :param reference_type: One of ``publication``, ``application``, or
             ``priority``.
         :param input: Document number as ``Docdb`` or ``Epodoc``; not
-            ``Original``.
-        :param endpoint: One of ``biblio``, ``equivalents``, ``abstract``,
-            ``claims``, ``description``, ``fulltext``, or ``images``.
+            ``Original``. Bulk input, as a list of documents or a
+            multiple-document ``Docdb``, holds at most 100 documents, all in
+            one format.
+        :param endpoint: One of ``biblio``, ``equivalents``, ``full-cycle``,
+            ``abstract``, ``claims``, ``description``, ``fulltext``, or
+            ``images``.
         :param constituents: Optional constituents such as ``biblio``,
-            ``abstract``, or ``images``. Applies to ``biblio`` and
-            ``equivalents``.
+            ``abstract``, ``images``, or ``full-cycle``. Applies to ``biblio``
+            and ``equivalents``.
         :returns: The OPS response.
         """
+        if endpoint is None:
+            endpoint = "biblio"
+        self.validate.reference_type(reference_type)
+        self.validate.published_data_input(input)
+        self.validate.published_data_endpoint(endpoint)
+        constituents = self.validate.published_data_constituents(
+            endpoint, constituents
+        )
+
         return self._service_request(
             dict(
                 service=self.__published_data_path__,
@@ -226,11 +240,20 @@ class Client(object):
 
         :param cql: Common Query Language query string.
         :param range_begin: First result number.
-        :param range_end: Last result number.
+        :param range_end: Last result number. A range holds at most 100
+            results.
         :param constituents: Optional list of ``abstract``, ``biblio``, and/or
             ``full-cycle``.
         :returns: The OPS response.
         """
+        self.validate.cql(cql)
+        range_begin, range_end = self.validate.search_range(
+            range_begin, range_end
+        )
+        constituents = self.validate.published_data_search_constituents(
+            constituents
+        )
+
         range = dict(key="X-OPS-Range", begin=range_begin, end=range_end)
         return self._search_request(
             dict(
@@ -256,7 +279,9 @@ class Client(object):
             ``procedural-steps``, or ``upp``. Defaults to ``biblio``.
         :returns: The OPS response.
         """
-        # TODO: input can only be Epodoc, not Docdb
+        self.validate.reference_type(reference_type)
+        self.validate.register_input(input)
+        constituents = self.validate.register_constituents(constituents)
         constituents = constituents or ["biblio"]
         return self._service_request(
             dict(
@@ -274,9 +299,15 @@ class Client(object):
 
         :param cql: Common Query Language query string.
         :param range_begin: First result number.
-        :param range_end: Last result number.
+        :param range_end: Last result number. A range holds at most 100
+            results.
         :returns: The OPS response.
         """
+        self.validate.cql(cql)
+        range_begin, range_end = self.validate.search_range(
+            range_begin, range_end
+        )
+
         range = dict(key="Range", begin=range_begin, end=range_end)
         return self._search_request(
             {"service": self.__register_search_path__}, cql, range
@@ -391,7 +422,9 @@ class Client(object):
     # }
     def _make_request_url(self, info):
         _input = info.get("input", None)
-        input_format = _input.__class__.__name__.lower() if _input else None
+        input_format = (
+            self.validate.input_format_name(_input) if _input else None
+        )
         constituents = info.get("constituents") or []
 
         parts_pre = [

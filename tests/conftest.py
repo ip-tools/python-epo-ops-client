@@ -23,6 +23,21 @@ def storage(request):
     return mksqlite(request)
 
 
+@pytest.fixture
+def recording_client(monkeypatch):
+    from epo_ops import Client
+
+    client = Client("key", "secret")
+    calls = []
+
+    def record_request(url, data, *args, **kwargs):
+        calls.append((url, data, args, kwargs))
+        return object()
+
+    monkeypatch.setattr(client, "_make_request", record_request)
+    return client, calls
+
+
 @pytest.fixture(scope="module")
 def module_cache(request):
     return mkcache(request)

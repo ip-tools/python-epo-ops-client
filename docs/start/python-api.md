@@ -44,8 +44,15 @@ response = client.published_data(
 
 `reference_type` accepts `"publication"`, `"application"`, or `"priority"` where
 the OPS service supports it. `published_data` endpoints include `"biblio"`,
-`"equivalents"`, `"abstract"`, `"claims"`, `"description"`, `"fulltext"`, and
-`"images"`.
+`"equivalents"`, `"full-cycle"`, `"abstract"`, `"claims"`, `"description"`,
+`"fulltext"`, and `"images"`.
+
+The client enforces these limits before it sends a request:
+
+- `published_data_search` and `register_search` accept a range of at most 100
+  results per request, such as `range_begin=101, range_end=200`.
+- `published_data` accepts at most 100 documents per bulk request, all in one
+  format. The other document services accept only a single document.
 
 Image retrieval uses a two-step process. First request the entry with
 `published_data(..., endpoint="images")` to obtain the image path, then call
@@ -70,6 +77,14 @@ Dates use the `YYYYMMDD` format when provided. Invalid dates raise
 `epo_ops.exceptions.MissingRequiredValue`.
 
 ## Responses and errors
+
+Invalid arguments are rejected before a request is sent. For example, passing
+an `Original` document to a service other than `number()` raises
+`epo_ops.exceptions.InvalidInput`, while passing an endpoint name such as
+`"description"` in `constituents` raises
+`epo_ops.exceptions.InvalidConstituent` with a hint to use the `endpoint`
+argument instead. The accepted endpoints and constituents mirror the OPS v3.2
+documentation; new OPS values require a library update.
 
 Service methods return `requests.Response` objects. When `raise_for_status` is
 enabled, the client raises `requests.HTTPError` for non-success responses.

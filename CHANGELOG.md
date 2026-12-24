@@ -10,6 +10,25 @@ and this project adheres to
 
 ### Added
 
+- Added sanity checks so invalid requests fail with descriptive exceptions
+  before being sent to OPS. This covers reference types, input formats,
+  endpoints, constituents, search ranges, CQL queries, and image requests.
+  In particular, `Original` input is now rejected outside the number service
+  (see [#84](https://github.com/ip-tools/python-epo-ops-client/issues/84)),
+  and endpoint names such as `description` are rejected as constituents
+  with a hint to use the `endpoint` argument instead (see
+  [discussion #56](https://github.com/ip-tools/python-epo-ops-client/discussions/56)).
+  This can be a potentially breaking change that needs adjustments in
+  consumers of this package; see
+  [PatZilla pull request #302](https://github.com/ip-tools/patzilla/pull/302)
+  for an example.
+- Added the `epo_ops.exceptions.InvalidInput` base class, a `ValueError`
+  subclass. `InvalidDate`, `MissingRequiredValue`, and
+  `InvalidNumberConversion` now inherit from it, as do the new
+  `InvalidReferenceType`, `InvalidEndpoint`, `InvalidConstituent`, and
+  `InvalidRange`. Catch `InvalidInput` to handle every request validation
+  error. Existing `except ValueError` code keeps working.
+- Accepted integer-compatible types for search ranges and image page numbers.
 - Added auto-generated API reference documentation using `sphinx-autodoc2`,
   backed by concise docstrings for the public API.
 - Added the `sphinx-llm` Sphinx addon to publish Markdown versions of pages
@@ -25,6 +44,36 @@ and this project adheres to
 
 ### Changed
 
+- **Breaking changes:** rejected the following calls before any request is
+  made. They now raise `epo_ops.exceptions.InvalidInput`, or one of its
+  subclasses. The client used to send them to OPS, except where noted:
+  - `Original` input to `family()`, `legal()`, `published_data()`, and
+    `register()`.
+  - `Docdb` input to `register()`, which accepts only `Epodoc`.
+  - A list of documents passed to `family()`, `legal()`, `number()`, or
+    `register()`. Only `published_data()` accepts bulk input. Before, only
+    `legal()` and `register()` sent the list; `family()` raised
+    `AttributeError` and `number()` raised `KeyError`.
+  - A multiple-document `Docdb` passed to `family()`, `legal()`, or
+    `number()`, because these services accept only one document per request.
+    A `Docdb` built from a one-item list is still accepted.
+  - Bulk `published_data()` input that mixes document formats, or that holds
+    more than 100 documents.
+  - Numeric strings as search range bounds or image page numbers, such as
+    `published_data_search(cql, "1", "25")`. Pass integers instead.
+  - Search ranges that start below 1, end before they start, hold more than 100
+    results, or use other non-integer bounds such as `1.0`.
+  - Image page numbers that are below 1, `None`, or another non-integer, and
+    empty image paths.
+  - Empty, blank, `None`, or `bytes` CQL queries.
+  - `constituents` that are not a list or tuple, such as a set, a generator, or
+    an empty string.
+  - Reference types, endpoints, and constituents outside the documented
+    lists, and constituents on a `published_data()` endpoint other than
+    `biblio` or `equivalents`. The `full cycle` constituent spelling, previously
+    listed in the `published_data()` docstring, is rejected; use `full-cycle`.
+- Changed `published_data(endpoint=None)` to request the `biblio` endpoint.
+  Before, the `None` was dropped and the URL had no endpoint segment.
 - **Possible breaking changes:** used `platformdirs` for the default `SQLite`
   throttle storage and `Dogpile` cache paths, and a `portalocker`-based file
   lock for the `Dogpile` DBM backend, so the default client works on Windows.
